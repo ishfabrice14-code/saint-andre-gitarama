@@ -1,0 +1,59 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+<div class="main-area">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="topbar-toggle" id="sidebarToggle" type="button"><i class="bi bi-list"></i> Menu</button>
+      <h2 class="topbar-title">Teacher Management</h2>
+    </div>
+    <div class="topbar-right d-flex align-items-center gap-3"><%- include('../partials/topbar-profile') %></div>
+  </header>
+  <main class="content">
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type === 'error' ? 'danger' : 'success' %> flash-alert" data-auto-dismiss>
+        <i class="bi bi-<%= flash.type === 'error' ? 'exclamation-triangle' : 'check-circle' %> me-2"></i><%= flash.message %>
+      </div>
+    <% } %>
+    <div class="page-heading">
+      <div><h1>Teachers</h1><p>Faculty records, qualifications and assignments &middot; <%= paging.total %> total</p></div>
+      <% if (['admin','head_teacher'].includes(currentUser.role)) { %>
+        <a href="/teachers/new" class="btn btn-gold"><i class="bi bi-person-plus me-1"></i> Register Teacher</a>
+      <% } %>
+    </div>
+
+    <div class="card mb-3"><div class="card-body py-3">
+      <form method="GET" action="/teachers" class="row g-2 align-items-end">
+        <div class="col-md-6"><label class="form-label">Search</label><input name="search" class="form-control" placeholder="Name, employee number, specialization..." value="<%= filters.search %>"></div>
+        <div class="col-md-3"><label class="form-label">Status</label>
+          <select name="status" class="form-select"><option value="">All</option><option value="Active" <%= filters.status === 'Active' ? 'selected' : '' %>>Active</option><option value="Inactive" <%= filters.status === 'Inactive' ? 'selected' : '' %>>Inactive</option></select>
+        </div>
+        <div class="col-md-3 d-flex gap-2"><button class="btn btn-navy flex-grow-1" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button><a href="/teachers" class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i></a></div>
+      </form>
+    </div></div>
+
+    <div class="card"><div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead><tr><th>Photo</th><th>Employee No.</th><th>Full Name</th><th>Specialization</th><th>Qualification</th><th>Subjects</th><th>Homeroom</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+          <% if (rows.length) { rows.forEach(t => { %>
+            <tr>
+              <td><% if (t.photo) { %><img src="/uploads/<%= t.photo %>" class="rounded-circle" style="width:36px;height:36px;object-fit:cover"><% } else { %><div class="rounded-circle d-grid place-items-center" style="width:36px;height:36px;background:var(--gold-100);color:var(--gold-600);font-weight:700"><%= t.first_name[0] %><%= t.last_name[0] %></div><% } %></td>
+              <td><span class="badge text-bg-light"><%= t.employee_no %></span></td>
+              <td><a href="/teachers/<%= t.id %>" class="fw-bold" style="color:var(--navy-900)"><%= t.first_name %> <%= t.last_name %></a></td>
+              <td><%= t.specialization || '—' %></td>
+              <td><%= t.qualification || '—' %></td>
+              <td><span class="badge text-bg-info"><%= t.subject_assignments %></span></td>
+              <td><span class="badge text-bg-secondary"><%= t.homeroom_classes %></span></td>
+              <td><span class="badge-status badge-<%= t.status.toLowerCase() %>"><%= t.status %></span></td>
+              <td class="text-end text-nowrap">
+                <a href="/teachers/<%= t.id %>" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+                <% if (['admin','head_teacher'].includes(currentUser.role)) { %><a href="/teachers/<%= t.id %>/edit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a><% } %>
+              </td>
+            </tr>
+          <% }); } else { %><tr><td colspan="9" class="text-center text-muted py-4">No teachers found.</td></tr><% } %>
+        </tbody>
+      </table>
+    </div></div>
+  </main>
+</div>
+<%- include('../partials/footer') %>

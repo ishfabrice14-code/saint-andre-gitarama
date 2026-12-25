@@ -1,0 +1,93 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1><%= cls.name %> <%= cls.section %></h1><p><%= cls.level %> &middot; <%= cls.year_name %> &middot; <%= cls.student_count %> students &middot; <%= cls.subject_count %> subjects</p></div>
+  <a href="/classes" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> All Classes</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header card-title-accent d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-people me-1"></i> Students in Class (<%= students.length %>)</span>
+        <button class="btn btn-sm btn-gold" data-bs-toggle="modal" data-bs-target="#assignStudentsModal"><i class="bi bi-person-plus me-1"></i> Assign Students</button>
+      </div>
+      <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+        <thead><tr><th>Student No.</th><th>Name</th><th>Gender</th><th>Status</th></tr></thead>
+        <tbody>
+          <% students.forEach(s => { %>
+            <tr><td><span class="badge text-bg-light"><%= s.student_no %></span></td>
+              <td><a href="/students/<%= s.id %>" class="fw-bold" style="color:var(--navy-900)"><%= s.first_name %> <%= s.last_name %></a></td>
+              <td><%= s.gender %></td><td><span class="badge-status badge-<%= s.status.toLowerCase() %>"><%= s.status %></span></td></tr>
+          <% }); %>
+          <% if (!students.length) { %><tr><td colspan="4" class="text-center text-muted py-4">No students assigned yet.</td></tr><% } %>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header card-title-accent"><i class="bi bi-journal-check me-1"></i> Subjects &amp; Teachers</div>
+      <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>Subject</th><th>Teacher</th><th></th></tr></thead>
+        <tbody>
+          <% subjects.forEach(s => { %>
+            <tr><td><strong><%= s.subject_name %></strong> <small class="text-muted">(<%= s.code %>)</small></td>
+              <td><%= s.teacher_name || 'Unassigned' %></td>
+              <td class="text-end"><form method="POST" action="/classes/<%= cls.id %>/subjects/<%= s.id %>/delete"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i></button></form></td></tr>
+          <% }); %>
+          <% if (!subjects.length) { %><tr><td colspan="3" class="text-center text-muted py-3">No subjects assigned.</td></tr><% } %>
+        </tbody>
+      </table></div>
+      <div class="card-body border-top">
+        <form method="POST" action="/classes/<%= cls.id %>/subjects" class="row g-2 align-items-end">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="col-md-5"><label class="form-label">Subject</label><select name="subject_id" class="form-select" required><% lookups.subjects.forEach(s => { %><option value="<%= s.id %>"><%= s.name %> (<%= s.code %>)</option><% }); %></select></div>
+          <div class="col-md-5"><label class="form-label">Teacher</label><select name="teacher_id" class="form-select"><option value="">Unassigned</option><% lookups.teachers.forEach(t => { %><option value="<%= t.id %>"><%= t.first_name %> <%= t.last_name %></option><% }); %></select></div>
+          <div class="col-md-2"><button class="btn btn-sm btn-gold w-100">Assign</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header card-title-accent"><i class="bi bi-pencil-square me-1"></i> Class Details</div>
+      <div class="card-body">
+        <form method="POST" action="/classes/<%= cls.id %>/edit" class="row g-3">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="col-6"><label class="form-label">Class Name</label><input name="name" class="form-control" value="<%= cls.name %>" required></div>
+          <div class="col-3"><label class="form-label">Section</label><input name="section" class="form-control" value="<%= cls.section %>" required></div>
+          <div class="col-3"><label class="form-label">Level</label><select name="level" class="form-select"><% ['Nursery','Primary','Secondary'].forEach(l => { %><option <%= cls.level === l ? 'selected' : '' %>><%= l %></option><% }); %></select></div>
+          <div class="col-6"><label class="form-label">Homeroom Teacher</label><select name="class_teacher_id" class="form-select"><option value="">Unassigned</option><% lookups.teachers.forEach(t => { %><option value="<%= t.id %>" <%= String(cls.class_teacher_id) === String(t.id) ? 'selected' : '' %>><%= t.first_name %> <%= t.last_name %></option><% }); %></select></div>
+          <div class="col-3"><label class="form-label">Capacity</label><input type="number" name="capacity" class="form-control" value="<%= cls.capacity %>"></div>
+          <div class="col-3"><label class="form-label">Room</label><input name="room" class="form-control" value="<%= cls.room || '' %>"></div>
+          <div class="col-12"><button class="btn btn-navy w-100">Save Changes</button></div>
+        </form>
+        <hr>
+        <form method="POST" action="/classes/<%= cls.id %>/delete" onsubmit="return confirm('Delete this class?')">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-sm btn-outline-danger w-100"><i class="bi bi-trash me-1"></i> Delete Class</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="assignStudentsModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content">
+  <form method="POST" action="/classes/<%= cls.id %>/students">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="modal-header"><h5 class="modal-title">Assign Students to <%= cls.name %> <%= cls.section %></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body" style="max-height:55vh;overflow-y:auto">
+      <p class="small text-muted">Select the students who belong to this class. Previously assigned students will be moved out.</p>
+      <div class="row g-2">
+        <% lookups.students.forEach(s => { %>
+          <div class="col-md-6"><label class="d-flex align-items-center gap-2 border rounded p-2 mb-0 small">
+            <input type="checkbox" name="student_ids" value="<%= s.id %>" <%= String(s.current_class_id) === String(cls.id) ? 'checked' : '' %>>
+            <span><strong><%= s.first_name %> <%= s.last_name %></strong> <span class="text-muted">(<%= s.student_no %>)</span></span>
+          </label></div>
+        <% }); %>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-gold" type="submit">Save Assignments</button></div>
+  </form>
+</div></div></div>
+<%- include('../partials/layout-end') %>

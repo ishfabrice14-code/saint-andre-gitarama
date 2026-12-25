@@ -1,0 +1,133 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+<div class="main-area">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="topbar-toggle" id="sidebarToggle" type="button"><i class="bi bi-list"></i> Menu</button>
+      <h2 class="topbar-title">Student Profile</h2>
+    </div>
+    <div class="topbar-right d-flex align-items-center gap-3"><%- include('../partials/topbar-profile') %></div>
+  </header>
+  <main class="content">
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type === 'error' ? 'danger' : 'success' %> flash-alert" data-auto-dismiss>
+        <i class="bi bi-<%= flash.type === 'error' ? 'exclamation-triangle' : 'check-circle' %> me-2"></i><%= flash.message %>
+      </div>
+    <% } %>
+    <div class="page-heading">
+      <div><h1><%= student.first_name %> <%= student.last_name %></h1><p><%= student.student_no %> &middot; <%= student.class_name || 'Unassigned' %> &middot; <%= roleLabels[currentUser.role] %> view</p></div>
+      <div class="d-flex gap-2">
+        <a href="/students" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> All Students</a>
+        <% if (['admin','head_teacher','teacher'].includes(currentUser.role)) { %>
+          <a href="/students/<%= student.id %>/edit" class="btn btn-navy"><i class="bi bi-pencil me-1"></i> Edit</a>
+        <% } %>
+        <% if (['admin','head_teacher'].includes(currentUser.role)) { %>
+          <form method="POST" action="/students/<%= student.id %>/delete" onsubmit="return confirm('Permanently delete this student and all related records?')">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash"></i></button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-lg-4">
+        <div class="card h-100">
+          <div class="card-body text-center">
+            <% if (student.photo) { %>
+              <img src="/uploads/<%= student.photo %>" alt="Student photo" class="rounded mb-3" style="width:140px;height:140px;object-fit:cover">
+            <% } else { %>
+              <div class="mx-auto mb-3 rounded d-grid place-items-center" style="width:140px;height:140px;background:var(--navy-100);color:var(--navy-700);font-size:46px;font-weight:800">
+                <%= student.first_name[0] %><%= student.last_name[0] %>
+              </div>
+            <% } %>
+            <h5 class="mb-1" style="color:var(--navy-900);font-weight:800"><%= student.first_name %> <%= student.last_name %></h5>
+            <span class="badge-status badge-<%= student.status.toLowerCase() %>"><%= student.status %></span>
+            <hr>
+            <div class="text-start small">
+              <div class="mb-2"><strong>Student No:</strong> <%= student.student_no %></div>
+              <div class="mb-2"><strong>Class:</strong> <%= student.class_name || 'Unassigned' %> <%= student.class_section || '' %></div>
+              <div class="mb-2"><strong>Gender:</strong> <%= student.gender %></div>
+              <div class="mb-2"><strong>Date of Birth:</strong> <%= student.date_of_birth ? new Date(student.date_of_birth).toLocaleDateString('en-GB') : 'â€”' %></div>
+              <div class="mb-2"><strong>Admitted:</strong> <%= student.admission_date ? new Date(student.admission_date).toLocaleDateString('en-GB') : 'â€”' %></div>
+              <div class="mb-2"><strong>Guardian:</strong> <%= student.guardian_name %> (<%= student.guardian_relation || 'Parent' %>)</div>
+              <div class="mb-2"><strong>Guardian Phone:</strong> <%= student.guardian_phone %></div>
+              <div class="mb-2"><strong>Address:</strong> <%= student.address || 'â€”' %></div>
+              <% if (student.account_username) { %><div class="mb-2"><strong>Portal Account:</strong> <%= student.account_username %></div><% } %>
+            </div>
+            <% if (['admin','head_teacher','teacher'].includes(currentUser.role)) { %>
+              <form method="POST" action="/students/<%= student.id %>/status" class="mt-3">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="redirect_to" value="/students/<%= student.id %>">
+                <select name="status" class="form-select form-select-sm mb-2">
+                  <% ['Active','Inactive','Graduated','Transferred'].forEach(st => { %>
+                    <option value="<%= st %>" <%= student.status === st ? 'selected' : '' %>><%= st %></option>
+                  <% }); %>
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline-primary w-100">Update Status</button>
+              </form>
+            <% } %>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="row g-3 mb-3">
+          <div class="col-6 col-md-3"><div class="stat-card p-3"><div><div class="stat-label">Attendance</div><div class="stat-value fs-4"><%= attendance.rate %>%</div></div></div></div>
+          <div class="col-6 col-md-3"><div class="stat-card p-3"><div><div class="stat-label">Present</div><div class="stat-value fs-4 text-success"><%= attendance.Present %></div></div></div></div>
+          <div class="col-6 col-md-3"><div class="stat-card p-3"><div><div class="stat-label">Absent / Late</div><div class="stat-value fs-4 text-warning"><%= attendance.Absent %> / <%= attendance.Late %></div></div></div></div>
+          <div class="col-6 col-md-3"><div class="stat-card p-3"><div><div class="stat-label">Fee Balance</div><div class="stat-value fs-5 <%= fees.balance > 0 ? 'text-danger' : 'text-success' %>"><%= formatMoney(fees.balance) %></div></div></div></div>
+        </div>
+
+        <div class="card mb-3">
+          <div class="card-header card-title-accent"><i class="bi bi-journal-check"></i> Academic Performance</div>
+          <div class="table-responsive">
+            <table class="table table-sm mb-0">
+              <thead><tr><th>Exam</th><th>Subject</th><th class="text-end">Score</th><th>Grade</th></tr></thead>
+              <tbody>
+                <% if (marks.length) { %>
+                  <% marks.slice(0, 20).forEach(m => { %>
+                    <tr>
+                      <td><%= m.exam_name %><br><small class="text-muted"><%= m.year_name %> &middot; <%= m.term_name %></small></td>
+                      <td><%= m.subject_name %></td>
+                      <td class="text-end"><%= m.score %>/<%= m.max_score %></td>
+                      <td><span class="badge <%= ['A','B'].includes(m.grade) ? 'text-bg-success' : ['C','D'].includes(m.grade) ? 'text-bg-primary' : 'text-bg-danger' %>"><%= m.grade %></span></td>
+                    </tr>
+                  <% }); %>
+                <% } else { %>
+                  <tr><td colspan="4" class="text-center text-muted py-3">No marks recorded yet.</td></tr>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header card-title-accent"><i class="bi bi-receipt"></i> Fee Balances</div>
+          <div class="table-responsive">
+            <table class="table table-sm mb-0">
+              <thead><tr><th>Invoice</th><th>Fee</th><th>Term</th><th class="text-end">Due</th><th class="text-end">Paid</th><th class="text-end">Balance</th></tr></thead>
+              <tbody>
+                <% if (fees.invoices.length) { %>
+                  <% fees.invoices.forEach(i => { %>
+                    <% const bal = Number(i.amount_due) - Number(i.paid); %>
+                    <tr>
+                      <td><%= i.invoice_no %></td><td><%= i.fee_type %></td>
+                      <td><%= i.year_name %> &middot; <%= i.term_name %></td>
+                      <td class="text-end"><%= formatMoney(i.amount_due) %></td>
+                      <td class="text-end text-success"><%= formatMoney(i.paid) %></td>
+                      <td class="text-end fw-bold <%= bal > 0 ? 'text-danger' : 'text-success' %>"><%= formatMoney(bal) %></td>
+                    </tr>
+                  <% }); %>
+                <% } else { %>
+                  <tr><td colspan="6" class="text-center text-muted py-3">No invoices generated yet.</td></tr>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<%- include('../partials/footer') %>

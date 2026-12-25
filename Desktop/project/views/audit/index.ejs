@@ -1,0 +1,38 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1>Audit Logs</h1><p>Immutable record of user actions &middot; <%= paging.total %> entries</p></div>
+</div>
+
+<div class="card mb-3"><div class="card-body py-3">
+  <form method="GET" action="/audit" class="row g-2 align-items-end">
+    <div class="col-md-8"><label class="form-label">Search</label><input name="search" class="form-control" placeholder="Action, user or entity type..." value="<%= search %>"></div>
+    <div class="col-md-4 d-flex gap-2"><button class="btn btn-navy flex-grow-1" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button><a href="/audit" class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i></a></div>
+  </form>
+</div></div>
+
+<div class="card"><div class="table-responsive"><table class="table table-hover table-sm mb-0">
+  <thead><tr><th>#</th><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>IP</th><th>Details</th></tr></thead>
+  <tbody>
+    <% rows.forEach(a => { %>
+      <tr>
+        <td class="small text-muted"><%= a.id %></td>
+        <td class="small text-nowrap"><%= formatDate(a.created_at) %><% if (a.created_at instanceof Date) { %> <%= a.created_at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) %><% } %></td>
+        <td class="small"><%= a.full_name || (a.user_id ? 'User #' + a.user_id : 'System') %></td>
+        <td><span class="badge text-bg-light"><%= a.action %></span></td>
+        <td class="small"><%= a.entity_type || '—' %><% if (a.entity_id) { %> #<%= a.entity_id %><% } %></td>
+        <td class="small text-muted"><%= a.ip_address || '—' %></td>
+        <td class="small text-muted" style="max-width:340px;word-break:break-word"><%= typeof a.details === 'string' ? a.details : (a.details ? JSON.stringify(a.details) : '—') %></td>
+      </tr>
+    <% }); %>
+    <% if (!rows.length) { %><tr><td colspan="7" class="text-center text-muted py-4">No audit entries found.</td></tr><% } %>
+  </tbody>
+</table></div></div>
+
+<% if (paging.totalPages > 1) { %>
+  <nav class="mt-3"><ul class="pagination pagination-sm justify-content-center">
+    <% for (let p = 1; p <= paging.totalPages; p++) { %>
+      <li class="page-item <%= p === paging.current ? 'active' : '' %>"><a class="page-link" href="/audit?page=<%= p %>&search=<%= encodeURIComponent(search) %>"><%= p %></a></li>
+    <% } %>
+  </ul></nav>
+<% } %>
+<%- include('../partials/layout-end') %>

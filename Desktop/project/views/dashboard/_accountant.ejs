@@ -1,0 +1,97 @@
+<%
+  const d = accountant;
+  const s = d.stats;
+%>
+
+<div class="row g-3 mb-4">
+  <%- include('_kpi', { kpi: { label: 'Total Billed', value: formatMoney(s.billed), tone: 'navy', icon: 'bi-receipt', small: true,
+    foot: `${s.invoiceCount} invoices` } }) %>
+  <%- include('_kpi', { kpi: { label: 'Collected', value: formatMoney(s.collected), tone: 'green', icon: 'bi-cash-coin', small: true,
+    foot: `${s.paymentCount} payments recorded` } }) %>
+  <%- include('_kpi', { kpi: { label: 'Outstanding', value: formatMoney(s.outstanding), tone: 'red', icon: 'bi-exclamation-circle', small: true,
+    foot: `${s.unpaidCount} unpaid invoices` } }) %>
+  <%- include('_kpi', { kpi: { label: 'Collection Rate', value: `${s.collectionRate}%`, tone: 'gold', icon: 'bi-graph-up-arrow',
+    foot: `${s.overdueCount} overdue invoices` } }) %>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-graph-up-arrow"></i> Monthly Collections</div>
+      <div class="card-body dash-chart"><canvas id="collectionsChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-pie-chart"></i> Payment Methods</div>
+      <div class="card-body dash-chart"><canvas id="methodsChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="card-title-accent"><i class="bi bi-receipt"></i> Recent Payments</span>
+        <a href="/fees" class="dash-link">All payments <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead><tr><th></th><th>Receipt</th><th>Student</th><th>Date</th><th>Method</th><th class="text-end">Amount</th></tr></thead>
+          <tbody>
+            <% if (d.recentPayments.length) { d.recentPayments.forEach(p => { %>
+              <tr>
+                <td><%- include('_avatar', { photo: p.photo, name: p.student_name, size: 'sm' }) %></td>
+                <td><span class="badge text-bg-light"><%= p.receipt_no %></span></td>
+                <td><strong><%= p.student_name %></strong><br><small class="text-muted"><%= p.student_no %></small></td>
+                <td><%= formatDate(p.payment_date) %></td>
+                <td><%= p.method %></td>
+                <td class="text-end fw-bold text-success"><%= formatMoney(p.amount) %></td>
+              </tr>
+            <% }); } else { %>
+              <tr><td colspan="6" class="dash-empty">No payments recorded yet.</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><span class="card-title-accent"><i class="bi bi-lightning"></i> Finance Actions</span></div>
+      <div class="card-body">
+        <div class="row g-2">
+          <div class="col-6"><a href="/fees" class="dash-action"><i class="bi bi-cash-coin"></i><span>Record Payment</span></a></div>
+          <div class="col-6"><a href="/fees" class="dash-action"><i class="bi bi-magic"></i><span>Generate Invoices</span></a></div>
+          <div class="col-6"><a href="/fees/financial-report.xlsx" class="dash-action"><i class="bi bi-file-earmark-excel"></i><span>Financial Report</span></a></div>
+          <div class="col-6"><a href="/fees#fee-types" class="dash-action"><i class="bi bi-tags"></i><span>Fee Structure</span></a></div>
+        </div>
+        <div class="dash-note mt-3"><i class="bi bi-info-circle me-1"></i> Use the Fees &amp; Payments page to record payments, generate invoices and manage fee types.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<% if (d.overdue.length) { %>
+<div class="card">
+  <div class="card-header card-title-accent"><i class="bi bi-clock-history"></i> Outstanding Invoices (Oldest Due)</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th></th><th>Invoice</th><th>Student</th><th>Due Date</th><th>Status</th><th class="text-end">Balance</th></tr></thead>
+      <tbody>
+        <% d.overdue.forEach(i => { %>
+          <tr>
+            <td><%- include('_avatar', { photo: i.photo, name: i.student_name, size: 'sm' }) %></td>
+            <td><span class="badge text-bg-light"><%= i.invoice_no %></span></td>
+            <td><strong><%= i.student_name %></strong> <small class="text-muted">(<%= i.student_no %>)</small></td>
+            <td><%= formatDate(i.due_date) %></td>
+            <td><span class="badge-status badge-<%= i.status === 'Partial' ? 'partial' : 'absent' %>"><%= i.status %></span></td>
+            <td class="text-end fw-bold text-danger"><%= formatMoney(i.balance) %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<% } %>

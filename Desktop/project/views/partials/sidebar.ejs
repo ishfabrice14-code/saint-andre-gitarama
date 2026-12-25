@@ -1,0 +1,99 @@
+<%
+  const role = currentUser ? currentUser.role : '';
+  const STAFF = ['super_admin','school_admin','admin','head_teacher','teacher','accountant','transport_manager'];
+  const ACADEMIC = ['super_admin','school_admin','admin','head_teacher','teacher'];
+  const ADMIN = ['super_admin','school_admin','admin'];
+  const groups = [
+    {
+      label: 'Main Menu', items: [
+        { key: 'dashboard', label: 'Dashboard', icon: 'bi-grid-1x2', path: '/dashboard', roles: ['super_admin','school_admin','admin','head_teacher','teacher','accountant','student','parent','transport_manager'] },
+        { key: 'profile', label: 'My Profile', icon: 'bi-person-circle', path: '/profile', roles: ['super_admin','school_admin','admin','head_teacher','teacher','accountant','student','parent','transport_manager'] },
+        { key: 'school', label: 'School Information', icon: 'bi-building', path: '/school', roles: ['super_admin','school_admin','admin','head_teacher','teacher','accountant','student','parent','transport_manager'] },
+        { key: 'parent', label: 'Parent Portal', icon: 'bi-people', path: '/parent', roles: ['parent'] },
+        { key: 'students', label: 'Students', icon: 'bi-mortarboard', path: '/students', roles: STAFF },
+        { key: 'teachers', label: 'Teachers', icon: 'bi-person-workspace', path: '/teachers', roles: ['super_admin','school_admin','admin','head_teacher','teacher'] },
+        { key: 'classes', label: 'Classes & Subjects', icon: 'bi-building', path: '/classes', roles: ACADEMIC },
+        { key: 'parents', label: 'Parents', icon: 'bi-person-heart', path: '/parents', roles: ACADEMIC },
+        { key: 'registrations', label: 'Registration Requests', icon: 'bi-person-plus', path: '/registrations', roles: ['super_admin','school_admin','admin','head_teacher','student'] },
+      ]
+    },
+    {
+      label: 'Academics', items: [
+        { key: 'attendance', label: 'Attendance & Gate', icon: 'bi-calendar2-check', path: '/attendance', roles: ['super_admin','school_admin','admin','head_teacher','teacher','transport_manager'] },
+        { key: 'marks', label: 'Marks & Assessments', icon: 'bi-pencil-square', path: '/marks', roles: ACADEMIC },
+        { key: 'exams', label: 'Exams & Publishing', icon: 'bi-file-earmark-check', path: '/exams', roles: ACADEMIC },
+        { key: 'results', label: 'My Results', icon: 'bi-bar-chart-line', path: '/results/my', roles: ['student','parent'] },
+        { key: 'reports', label: 'Report Cards', icon: 'bi-filetype-pdf', path: '/reports', roles: ['super_admin','school_admin','admin','head_teacher','teacher','parent','student'] },
+      ]
+    },
+    {
+      label: 'Finance', items: [
+        { key: 'fees', label: 'Fees & Payments', icon: 'bi-cash-coin', path: '/fees', roles: ['super_admin','school_admin','admin','accountant','head_teacher','parent'] },
+      ]
+    },
+    {
+      label: 'Communication', items: [
+        { key: 'notifications', label: 'Notifications', icon: 'bi-bell', path: '/notifications', roles: ['super_admin','school_admin','admin','head_teacher','teacher','accountant','student','parent','transport_manager'] },
+        { key: 'messages', label: 'Messages', icon: 'bi-chat-left-text', path: '/messages', roles: ['super_admin','school_admin','admin','head_teacher','teacher','accountant','student','parent','transport_manager'] },
+        { key: 'announcements', label: 'Announcements', icon: 'bi-megaphone', path: '/announcements', roles: ['super_admin','school_admin','admin','head_teacher','teacher','accountant','student','parent','transport_manager'] },
+      ]
+    },
+    {
+      label: 'Transport', items: [
+        { key: 'transport', label: 'Transport & Maps', icon: 'bi-bus-front', path: '/transport', roles: ['super_admin','school_admin','admin','transport_manager','parent'] },
+      ]
+    },
+    {
+      label: 'Administration', items: [
+        { key: 'users', label: 'Users & Roles', icon: 'bi-shield-lock', path: '/users', roles: ADMIN },
+        { key: 'exports', label: 'Exports', icon: 'bi-file-earmark-arrow-down', path: '/exports', roles: ['super_admin','school_admin','admin','head_teacher','accountant'] },
+        { key: 'audit', label: 'Audit Logs', icon: 'bi-clock-history', path: '/audit', roles: ADMIN },
+      ]
+    }
+  ];
+%>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <img src="<%= schoolLogoSrc %>" alt="<%= school.name %> Logo">
+    <div>
+      <div class="brand-name"><%= school.name.split(' ')[0] %><br><%= school.name.split(' ').slice(1).join(' ') %></div>
+      <div class="brand-sub">School Management</div>
+    </div>
+  </div>
+
+  <% groups.forEach(group => { const allowed = group.items.filter(m => m.roles.includes(role)); if (allowed.length) { %>
+    <div class="sidebar-section"><%= group.label %></div>
+    <nav class="sidebar-nav">
+      <% allowed.forEach(item => { %>
+        <a href="<%= item.path %>" class="nav-link <%= (typeof activeNav !== 'undefined' && activeNav === item.key) ? 'active' : '' %>">
+          <i class="bi <%= item.icon %>"></i><span><%= item.label %></span>
+          <% if (item.key === 'notifications' && unreadNotifications > 0) { %>
+            <span class="badge bg-danger ms-auto rounded-pill"><%= unreadNotifications %></span>
+          <% } %>
+        </a>
+      <% }); %>
+    </nav>
+  <% } }); %>
+
+  <div class="sidebar-footer">
+    <a href="/profile" class="sidebar-user text-decoration-none" title="My Profile">
+      <div class="sidebar-avatar">
+        <% const sidebarAvatar = currentUserAvatar || currentUser?.avatar || ''; %>
+        <% if (sidebarAvatar) { %>
+          <img src="/uploads/<%= sidebarAvatar %>" alt="<%= currentUser?.full_name %>">
+        <% } else { %>
+          <img src="/images/user-placeholder.svg" alt="<%= currentUser?.full_name %>">
+        <% } %>
+      </div>
+      <div class="min-w-0">
+        <div class="name text-truncate"><%= currentUser?.full_name %></div>
+        <div class="role"><%= roleLabels[currentUser?.role] || currentUser?.role %></div>
+      </div>
+    </a>
+    <form action="/logout" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="sidebar-logout"><i class="bi bi-box-arrow-right me-1"></i> Sign Out</button>
+    </form>
+  </div>
+</aside>

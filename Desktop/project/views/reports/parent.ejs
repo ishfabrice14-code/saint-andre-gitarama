@@ -1,0 +1,31 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1>My Children's Report Cards</h1><p>Official term reports with subjects, marks, attendance and promotion status</p></div>
+  <% if (children.length > 1) { %>
+    <form method="GET" action="/reports"><select name="student_id" class="form-select" onchange="this.form.submit()">
+      <% children.forEach(c => { %><option value="<%= c.id %>" <%= String(studentId) === String(c.id) ? 'selected' : '' %>><%= c.first_name %> <%= c.last_name %></option><% }); %>
+    </select></form>
+  <% } %>
+</div>
+
+<% cards.forEach(c => { %>
+  <div class="card mb-3"><div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2"><h5 class="fw-bold mb-0" style="color:var(--navy-900)"><%= c.first_name %> <%= c.last_name %></h5>
+        <span class="badge-status badge-<%= c.published_at ? 'active' : 'inactive' %>"><%= c.published_at ? 'Published' : 'Draft' %></span></div>
+      <small class="text-muted"><%= c.student_no %> &middot; <%= c.class_name %> <%= c.section %> &middot; <%= c.year_name %> <%= c.term_name %></small>
+      <div class="mt-2 small">Total: <strong><%= Number(c.total_marks).toFixed(1) %>/<%= Number(c.max_marks).toFixed(1) %></strong> &middot;
+        Grade: <strong><%= c.grade %></strong> &middot; Position: <strong>#<%= c.class_position %>/<%= c.class_size %></strong> &middot;
+        Attendance: <strong><%= Number(c.attendance_rate).toFixed(0) %>%</strong> &middot;
+        Promotion: <span class="badge-status badge-<%= c.promotion_status === 'Promoted' ? 'active' : 'inactive' %>"><%= c.promotion_status %></span></div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="/reports/<%= c.id %>" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye me-1"></i> Preview</a>
+      <a href="/reports/<%= c.id %>/pdf" class="btn btn-gold btn-sm"><i class="bi bi-filetype-pdf me-1"></i> Download PDF</a>
+    </div>
+  </div></div>
+<% }); %>
+<% if (!cards.length) { %>
+  <div class="card"><div class="card-body text-center text-muted py-5">No published report cards are available yet. You will be notified automatically when the school publishes them.</div></div>
+<% } %>
+<%- include('../partials/layout-end') %>

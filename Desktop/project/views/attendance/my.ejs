@@ -1,0 +1,35 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1>Attendance History</h1><p>Daily attendance and gate arrival/departure records</p></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card">
+    <div class="card-header card-title-accent"><i class="bi bi-calendar2-check me-1"></i> Daily Register</div>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+      <thead><tr><th>Date</th><th>Class</th><th>Status</th><th>Remark</th></tr></thead>
+      <tbody>
+        <% history.attendance.forEach(a => { %>
+          <tr><td><%= formatDate(a.attendance_date) %></td><td><%= a.class_name || '—' %></td>
+            <td><span class="badge-status badge-<%= a.status.toLowerCase() %>"><%= a.status %></span></td>
+            <td><%= a.remark || '—' %></td></tr>
+        <% }); %>
+        <% if (!history.attendance.length) { %><tr><td colspan="4" class="text-center text-muted py-3">No attendance records yet.</td></tr><% } %>
+      </tbody>
+    </table></div>
+  </div></div>
+  <div class="col-lg-5"><div class="card">
+    <div class="card-header card-title-accent"><i class="bi bi-clock-history me-1"></i> Arrival &amp; Departure Log</div>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+      <thead><tr><th>Date</th><th>Event</th><th>Time</th></tr></thead>
+      <tbody>
+        <% history.events.forEach(e => { %>
+          <tr><td><%= formatDate(e.event_date) %></td>
+            <td><span class="badge <%= e.event_type === 'arrival' ? 'text-bg-success' : 'text-bg-primary' %>"><%= e.event_type %></span></td>
+            <td><%= new Date(e.event_time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) %></td></tr>
+        <% }); %>
+        <% if (!history.events.length) { %><tr><td colspan="3" class="text-center text-muted py-3">No gate events yet.</td></tr><% } %>
+      </tbody>
+    </table></div>
+  </div></div>
+</div>
+<%- include('../partials/layout-end') %>

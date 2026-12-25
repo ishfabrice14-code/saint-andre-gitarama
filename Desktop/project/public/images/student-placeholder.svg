@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Student photo placeholder">
+  <rect width="160" height="160" fill="#E8EEF7"/>
+  <circle cx="80" cy="62" r="28" fill="#B7C8DF"/>
+  <path d="M26 160 C32 120 52 106 80 106 C108 106 128 120 134 160 Z" fill="#B7C8DF"/>
+  <path d="M0 150 H160 V160 H0 Z" fill="#0B1F3A"/>
+  <text x="80" y="157" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="8" font-weight="700" letter-spacing="1" fill="#C9A227">SAINT ANDRÉ GITARAMA</text>
+</svg>

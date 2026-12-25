@@ -1,0 +1,71 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div class="d-flex align-items-center gap-3">
+    <% if (student.photo) { %><img src="/uploads/<%= student.photo %>" alt="<%= student.first_name %> <%= student.last_name %>" class="dash-photo"><% } %>
+    <div><h1><%= student.first_name %> <%= student.last_name %></h1><p><%= student.student_no %> &middot; <%= student.class_name || 'Unassigned' %> <%= student.section || '' %> &middot; <a href="/parent">&larr; Back to Parent Portal</a></p></div>
+  </div>
+  <% if (children.length > 1) { %>
+    <form method="GET" action="/parent"><select name="student_id" class="form-select" onchange="this.form.submit()">
+      <% children.forEach(c => { %><option value="<%= c.id %>" <%= String(child.id) === String(c.id) ? 'selected' : '' %>><%= c.first_name %> <%= c.last_name %> (<%= c.student_no %>)</option><% }); %>
+    </select></form>
+  <% } %>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="stat-card h-100"><div class="stat-icon navy"><i class="bi bi-person-badge"></i></div><div><div class="stat-label">Admission &amp; Class</div><div class="fw-bold" style="color:var(--navy-900)"><%= student.class_name || '—' %> <%= student.section || '' %></div><div class="stat-foot"><%= formatDate(student.admission_date) %> &middot; <%= student.status %></div></div></div></div>
+  <div class="col-md-4"><div class="stat-card h-100"><div class="stat-icon green"><i class="bi bi-calendar2-check"></i></div><div><div class="stat-label">Attendance Rate</div><div class="stat-value"><%= attendance.attendance.length ? Math.round((attendance.attendance.filter(a => a.status === 'Present' || a.status === 'Late').length / attendance.attendance.length) * 100) : 100 %>%</div><div class="stat-foot"><%= attendance.attendance.length %> day(s) recorded</div></div></div></div>
+  <div class="col-md-4"><div class="stat-card h-100"><div class="stat-icon red"><i class="bi bi-cash-coin"></i></div><div><div class="stat-label">Fee Balance</div><div class="stat-value" style="font-size:20px"><%= Number(invoices.reduce((s, i) => s + Number(i.balance), 0)).toLocaleString('en-RW') %> RWF</div><div class="stat-foot"><%= invoices.length %> invoice(s)</div></div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header card-title-accent"><i class="bi bi-person-lines-fill me-1"></i> Student Details</div>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+      <tbody>
+        <tr><th class="text-muted">Full Name</th><td class="fw-bold"><%= student.first_name %> <%= student.last_name %></td></tr>
+        <tr><th class="text-muted">Student No.</th><td><%= student.student_no %></td></tr>
+        <tr><th class="text-muted">Gender</th><td><%= student.gender %></td></tr>
+        <tr><th class="text-muted">Class Teacher</th><td><%= student.class_teacher || '—' %></td></tr>
+        <tr><th class="text-muted">Guardian</th><td><%= student.guardian_name %> (<%= student.guardian_phone %>)</td></tr>
+        <tr><th class="text-muted">Address</th><td><%= student.address || '—' %></td></tr>
+      </tbody>
+    </table></div>
+  </div></div>
+
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header card-title-accent"><i class="bi bi-graph-up me-1"></i> Academic Progress</div>
+    <div class="card-body" style="height:220px"><canvas id="progressChart"></canvas></div>
+  </div></div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-6"><div class="card"><div class="card-header card-title-accent"><i class="bi bi-file-earmark-check me-1"></i> Published Results</div>
+    <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Exam</th><th>Average</th><th>Grade</th></tr></thead><tbody>
+      <% results.forEach(r => { %><tr><td><%= r.exam_name %> <span class="text-muted small">(<%= r.term_name || '' %>)</span></td><td><%= Number(r.percentage).toFixed(1) %>%</td><td><span class="badge text-bg-info"><%= r.grade %></span></td></tr><% }); %>
+      <% if (!results.length) { %><tr><td colspan="3" class="text-center text-muted py-3">No published results yet.</td></tr><% } %>
+    </tbody></table></div>
+  </div></div>
+
+  <div class="col-lg-6"><div class="card"><div class="card-header card-title-accent"><i class="bi bi-filetype-pdf me-1"></i> Report Cards</div>
+    <div class="list-group list-group-flush">
+      <% cards.forEach(c => { %><div class="list-group-item d-flex justify-content-between align-items-center py-2"><div><div class="fw-bold small"><%= c.year_name %> &middot; <%= c.term_name %></div><div class="small text-muted">Grade <%= c.grade %> &middot; Position #<%= c.class_position %>/<%= c.class_size %></div></div>
+        <% if (c.published_at) { %><a href="/reports/<%= c.id %>/pdf" class="btn btn-sm btn-gold"><i class="bi bi-filetype-pdf"></i> PDF</a><% } else { %><span class="badge text-bg-secondary">Draft</span><% } %></div><% }); %>
+      <% if (!cards.length) { %><div class="list-group-item text-center text-muted py-3">No report cards yet.</div><% } %>
+    </div>
+  </div></div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-6"><div class="card"><div class="card-header card-title-accent"><i class="bi bi-receipt me-1"></i> Fees &amp; Payments</div>
+    <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Invoice</th><th>Due</th><th>Balance</th><th>Status</th></tr></thead><tbody>
+      <% invoices.forEach(i => { %><tr><td class="small"><%= i.invoice_no %><div class="text-muted"><%= i.fee_name %></div></td><td><%= Number(i.amount_due).toLocaleString('en-RW') %></td><td class="fw-bold text-danger"><%= Number(i.balance).toLocaleString('en-RW') %></td><td><span class="badge-status badge-<%= i.status.toLowerCase() %>"><%= i.status %></span></td></tr><% }); %>
+      <% if (!invoices.length) { %><tr><td colspan="4" class="text-center text-muted py-3">No invoices yet.</td></tr><% } %>
+    </tbody></table></div>
+  </div></div>
+
+  <div class="col-lg-6"><div class="card"><div class="card-header card-title-accent"><i class="bi bi-clock-history me-1"></i> Arrival &amp; Departure Log</div>
+    <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Date</th><th>Event</th><th>Time</th></tr></thead><tbody>
+      <% attendance.events.slice(0, 15).forEach(e => { %><tr><td><%= formatDate(e.event_date) %></td><td><span class="badge <%= e.event_type === 'arrival' ? 'text-bg-success' : 'text-bg-primary' %>"><%= e.event_type %></span></td><td><%= new Date(e.event_time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) %></td></tr><% }); %>
+      <% if (!attendance.events.length) { %><tr><td colspan="3" class="text-center text-muted py-3">No gate events yet.</td></tr><% } %>
+    </tbody></table></div>
+  </div></div>
+</div>
+<%- include('../partials/layout-end') %>

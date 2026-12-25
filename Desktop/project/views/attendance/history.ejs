@@ -1,0 +1,30 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1>School Gate Log</h1><p>Exact arrival &amp; departure timestamps with notification status</p></div>
+  <a href="/attendance" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Attendance Register</a>
+</div>
+<div class="card mb-3"><div class="card-body py-3">
+  <form method="GET" action="/attendance/history" class="row g-2 align-items-end">
+    <div class="col-md-3"><label class="form-label">Date</label><input type="date" name="date" class="form-control" value="<%= filters.date %>"></div>
+    <div class="col-md-5"><label class="form-label">Search Student</label><input name="search" class="form-control" placeholder="Name or student number" value="<%= filters.search %>"></div>
+    <div class="col-md-2"><button class="btn btn-navy w-100">Filter</button></div>
+    <div class="col-md-2"><a href="/attendance/history" class="btn btn-outline-secondary w-100">Clear</a></div>
+  </form>
+</div></div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Date &amp; Exact Time</th><th>Student</th><th>Class</th><th>Event</th><th>Method</th><th>Recorded By</th></tr></thead>
+  <tbody>
+    <% events.forEach(e => { %>
+      <tr>
+        <td><%= formatDate(e.event_date) %> <strong><%= new Date(e.event_time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) %></strong></td>
+        <td><a href="/students/<%= e.student_id %>" class="fw-bold" style="color:var(--navy-900)"><%= e.first_name %> <%= e.last_name %></a><br><small class="text-muted"><%= e.student_no %></small></td>
+        <td><%= e.class_name ? e.class_name + ' ' + e.section : '—' %></td>
+        <td><span class="badge <%= e.event_type === 'arrival' ? 'text-bg-success' : 'text-bg-primary' %>"><i class="bi bi-<%= e.event_type === 'arrival' ? 'box-arrow-in-right' : 'box-arrow-right' %> me-1"></i><%= e.event_type %></span></td>
+        <td><span class="badge text-bg-light"><%= e.method %></span></td>
+        <td><%= e.recorded_by_name || 'System' %></td>
+      </tr>
+    <% }); %>
+    <% if (!events.length) { %><tr><td colspan="6" class="text-center text-muted py-4">No gate events recorded for this filter.</td></tr><% } %>
+  </tbody>
+</table></div></div>
+<%- include('../partials/layout-end') %>

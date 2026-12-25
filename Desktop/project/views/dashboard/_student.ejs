@@ -1,0 +1,135 @@
+<%
+  const d = student;
+  const s = d.stats;
+  const st = d.student;
+%>
+
+<% if (st) { %>
+<div class="dash-profile mb-4">
+  <%- include('_avatar', { photo: st.photo, name: `${st.first_name} ${st.last_name}`, size: 'md' }) %>
+  <div>
+    <div class="dash-profile-name"><%= st.first_name %> <%= st.last_name %></div>
+    <div class="dash-profile-meta">
+      <span><i class="bi bi-person-badge"></i> <%= st.student_no %></span>
+      <span><i class="bi bi-building"></i> <%= st.class_name ? st.class_name + ' ' + (st.section || '') : 'Unassigned' %></span>
+      <% if (st.class_teacher_name) { %><span><i class="bi bi-person-workspace"></i> <%= st.class_teacher_name %></span><% } %>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <%- include('_kpi', { kpi: { label: 'My Attendance', value: `${s.attendanceRate}%`, tone: 'green', icon: 'bi-calendar2-check',
+    foot: `${s.attendanceTotal} attendance records` } }) %>
+  <%- include('_kpi', { kpi: { label: 'Average Score', value: `${s.averageScore}%`, tone: 'navy', icon: 'bi-bar-chart-line',
+    foot: `${s.subjects} subjects with marks` } }) %>
+  <%- include('_kpi', { kpi: { label: 'Subjects', value: s.subjects, tone: 'gold', icon: 'bi-journal-bookmark',
+    foot: 'Assessed this term' } }) %>
+  <%- include('_kpi', { kpi: { label: 'Fee Balance', value: formatMoney(s.balance), tone: s.balance > 0 ? 'red' : 'green', icon: 'bi-wallet2', small: true,
+    foot: `${s.invoiceCount} invoices` } }) %>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-bar-chart"></i> My Scores by Subject</div>
+      <div class="card-body dash-chart"><canvas id="progressChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-pie-chart"></i> My Attendance</div>
+      <div class="card-body dash-chart"><canvas id="attendanceChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="card-title-accent"><i class="bi bi-clipboard-check"></i> Recent Marks</span>
+        <a href="/results/my" class="dash-link">All results <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead><tr><th>Exam</th><th>Subject</th><th>Score</th><th>Grade</th></tr></thead>
+          <tbody>
+            <% if (d.marks.length) { d.marks.forEach(m => { %>
+              <tr>
+                <td><%= m.exam_name %></td>
+                <td><strong><%= m.subject %></strong></td>
+                <td><%= m.score %> / <%= m.max_score %></td>
+                <td><span class="badge-status badge-active"><%= m.grade || '—' %></span></td>
+              </tr>
+            <% }); } else { %>
+              <tr><td colspan="4" class="dash-empty">No marks published yet.</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><span class="card-title-accent"><i class="bi bi-lightning"></i> Quick Links</span></div>
+      <div class="card-body">
+        <div class="row g-2">
+          <div class="col-6"><a href="/results/my" class="dash-action"><i class="bi bi-bar-chart-line"></i><span>My Results</span></a></div>
+          <div class="col-6"><a href="/attendance/my" class="dash-action"><i class="bi bi-calendar2-check"></i><span>My Attendance</span></a></div>
+          <div class="col-6"><a href="/exams/my" class="dash-action"><i class="bi bi-file-earmark-check"></i><span>My Exams</span></a></div>
+          <div class="col-6"><a href="/notifications" class="dash-action"><i class="bi bi-bell"></i><span>Notifications</span></a></div>
+          <div class="col-6"><a href="/registrations/new" class="dash-action"><i class="bi bi-person-plus"></i><span>Register New Student</span></a></div>
+        </div>
+        <% if (d.invoices.length) { %>
+          <div class="dash-note mt-3"><i class="bi bi-receipt me-1"></i> Fee balance: <strong><%= formatMoney(s.balance) %></strong> across <%= s.invoiceCount %> invoice(s).</div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-calendar2-check"></i> Recent Attendance</div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead><tr><th>Date</th><th>Status</th><th>Remark</th></tr></thead>
+          <tbody>
+            <% if (d.recentAttendance.length) { d.recentAttendance.forEach(a => { %>
+              <tr>
+                <td><%= formatDate(a.attendance_date) %></td>
+                <td><span class="badge-status badge-<%= a.status.toLowerCase() %>"><%= a.status %></span></td>
+                <td><%= a.remark || '—' %></td>
+              </tr>
+            <% }); } else { %>
+              <tr><td colspan="3" class="dash-empty">No attendance records yet.</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-megaphone"></i> School Announcements</div>
+      <div class="card-body p-0">
+        <% if (d.announcements.length) { %>
+          <div class="list-group list-group-flush">
+            <% d.announcements.forEach(a => { %>
+              <div class="list-group-item py-3 px-3">
+                <strong class="small"><%= a.title %></strong>
+                <div class="small text-muted"><%= formatDate(a.published_at) %></div>
+              </div>
+            <% }); %>
+          </div>
+        <% } else { %>
+          <div class="dash-empty py-5">No announcements yet.</div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<% } else { %>
+  <div class="card"><div class="dash-empty py-5">Your student record has not been linked yet. Please contact the school office.</div></div>
+<% } %>

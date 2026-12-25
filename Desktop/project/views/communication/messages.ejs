@@ -1,0 +1,62 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1>Messages</h1><p>Direct, role-scoped communication between families and school staff</p></div>
+  <button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#composeModal"><i class="bi bi-pencil-square me-1"></i> Compose</button>
+</div>
+
+<div class="card mb-3"><div class="card-body py-2 d-flex gap-2 flex-wrap">
+  <% ['inbox','sent','unread'].forEach(b => { %>
+    <a href="/messages?box=<%= b %>" class="btn btn-sm <%= box === b ? 'btn-navy' : 'btn-outline-secondary' %>"><%= b[0].toUpperCase() + b.slice(1) %></a>
+  <% }); %>
+  <form method="GET" action="/messages" class="ms-auto d-flex gap-2"><input type="hidden" name="box" value="<%= box %>"><input name="search" class="form-control form-control-sm" placeholder="Search messages" value="<%= search || '' %>"><button class="btn btn-sm btn-outline-primary">Search</button></form>
+</div></div>
+
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th><%= box === 'sent' ? 'To' : 'From' %></th><th>Subject</th><th>Regarding</th><th>Status</th><th>Date</th><th></th></tr></thead>
+  <tbody>
+    <% rows.forEach(m => { %>
+      <tr class="<%= !m.is_read && box !== 'sent' ? 'table-warning' : '' %>">
+        <td><strong><%= box === 'sent' ? m.recipient_name : m.sender_name %></strong><br><small class="text-muted"><%= roleLabels[box === 'sent' ? m.recipient_role : m.sender_role] %></small></td>
+        <td><strong><%= m.subject %></strong><br><small class="text-muted"><%= String(m.body).slice(0, 110) %></small></td>
+        <td><%= m.student_first ? m.student_first + ' ' + m.student_last : '—' %></td>
+        <td><span class="badge-status badge-<%= m.is_read ? 'active' : 'late' %>"><%= m.is_read ? 'Read' : 'Unread' %></span></td>
+        <td class="small text-muted"><%= new Date(m.created_at).toLocaleString('en-GB') %></td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#msg<%= m.id %>"><i class="bi bi-eye"></i></button>
+          <% if (!m.is_read && box !== 'sent') { %><form method="POST" action="/messages/<%= m.id %>/read" class="d-inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-sm btn-outline-success" title="Mark read"><i class="bi bi-check2"></i></button></form><% } %>
+        </td>
+      </tr>
+    <% }); %>
+    <% if (!rows.length) { %><tr><td colspan="6" class="text-center text-muted py-4">No messages in this folder.</td></tr><% } %>
+  </tbody>
+</table></div></div>
+
+<% rows.forEach(m => { %>
+<div class="modal fade" id="msg<%= m.id %>" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title"><%= m.subject %></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <div class="small text-muted mb-3">From <strong><%= m.sender_name %></strong> to <strong><%= m.recipient_name %></strong> &middot; <%= new Date(m.created_at).toLocaleString('en-GB') %></div>
+    <p style="white-space:pre-wrap"><%= m.body %></p>
+  </div>
+</div></div></div>
+<% }); %>
+
+<div class="modal fade" id="composeModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <form method="POST" action="/messages">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="modal-header"><h5 class="modal-title">New Message</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-12"><label class="form-label">Recipient *</label><select name="recipient_id" class="form-select" required>
+        <option value="">-- Select recipient --</option>
+        <% recipients.forEach(r => { %><option value="<%= r.id %>"><%= r.full_name %> (<%= roleLabels[r.role] || r.role %>)</option><% }); %>
+      </select></div>
+      <% if (children && children.length) { %>
+        <div class="col-12"><label class="form-label">Regarding Child</label><select name="student_id" class="form-select"><option value="">General</option><% children.forEach(c => { %><option value="<%= c.id %>"><%= c.first_name %> <%= c.last_name %></option><% }); %></select></div>
+      <% } %>
+      <div class="col-12"><label class="form-label">Subject *</label><input name="subject" class="form-control" required></div>
+      <div class="col-12"><label class="form-label">Message *</label><textarea name="body" class="form-control" rows="5" required></textarea></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-gold" type="submit"><i class="bi bi-send me-1"></i> Send Message</button></div>
+  </form>
+</div></div></div>
+<%- include('../partials/layout-end') %>

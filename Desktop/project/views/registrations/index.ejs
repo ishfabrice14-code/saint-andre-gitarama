@@ -1,0 +1,58 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1><%= isReviewer ? 'Student Registration Requests' : 'My Student Registrations' %></h1>
+    <p><%= isReviewer ? 'Review student-submitted admissions and approve them into the school roll' : 'Track the student registration requests you have submitted' %></p></div>
+  <% if (!isReviewer) { %>
+    <a href="/registrations/new" class="btn btn-gold"><i class="bi bi-person-plus me-1"></i> Register New Student</a>
+  <% } %>
+</div>
+
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th></th><th>Student</th><th>Gender</th><th>Guardian</th><th>Class</th><th>Submitted By</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>
+    <% rows.forEach(r => { %>
+      <tr>
+        <td>
+          <% if (r.photo) { %>
+            <img src="/uploads/<%= r.photo %>" alt="<%= r.first_name %>" class="dash-photo-sm">
+          <% } else { %>
+            <span class="dash-initials sm"><%= r.first_name[0] %><%= r.last_name[0] %></span>
+          <% } %>
+        </td>
+        <td><strong style="color:var(--navy-900)"><%= r.first_name %> <%= r.last_name %></strong>
+          <% if (r.date_of_birth) { %><div class="small text-muted">DOB: <%= formatDate(r.date_of_birth) %></div><% } %>
+          <% if (r.notes) { %><div class="small text-muted"><%= r.notes %></div><% } %>
+        </td>
+        <td><%= r.gender %></td>
+        <td><div><%= r.guardian_name %></div><div class="small text-muted"><%= r.guardian_phone %></div></td>
+        <td><%= r.class_name ? r.class_name + ' ' + (r.section || '') : 'Unassigned' %></td>
+        <td><div><%= r.submitted_by_name || '—' %></div><div class="small text-muted"><%= formatDate(r.created_at) %></div></td>
+        <td><span class="badge-status badge-<%= r.status === 'Approved' ? 'active' : r.status === 'Rejected' ? 'inactive' : 'late' %>"><%= r.status %></span>
+          <% if (r.reviewed_by_name) { %><div class="small text-muted">by <%= r.reviewed_by_name %></div><% } %>
+          <% if (r.review_note) { %><div class="small text-muted"><%= r.review_note %></div><% } %>
+        </td>
+        <td class="text-end">
+          <% if (isReviewer && r.status === 'Pending') { %>
+            <div class="d-inline-flex gap-1">
+              <form method="POST" action="/registrations/<%= r.id %>/review">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="decision" value="Approved">
+                <button class="btn btn-sm btn-success" type="submit"><i class="bi bi-check2 me-1"></i>Approve</button>
+              </form>
+              <form method="POST" action="/registrations/<%= r.id %>/review">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="decision" value="Rejected">
+                <input type="hidden" name="review_note" value="Please contact the school office for details.">
+                <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-x-lg me-1"></i>Reject</button>
+              </form>
+            </div>
+          <% } else { %><span class="text-muted small">&mdash;</span><% } %>
+        </td>
+      </tr>
+    <% }); %>
+    <% if (!rows.length) { %>
+      <tr><td colspan="8" class="text-center text-muted py-4">No registration requests yet.</td></tr>
+    <% } %>
+  </tbody>
+</table></div></div>
+<%- include('../partials/layout-end') %>

@@ -1,0 +1,65 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1>Report Card Preview</h1><p><%= card.year_name %> &middot; <%= card.term_name %></p></div>
+  <div class="d-flex gap-2">
+    <a href="/reports" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+    <a href="/reports/<%= card.id %>/pdf" class="btn btn-gold"><i class="bi bi-filetype-pdf me-1"></i> Download PDF</a>
+  </div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+  <div class="report-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-3">
+      <img src="<%= schoolLogoSrc %>" alt="<%= school.name %> Logo" style="width:64px;height:64px;object-fit:contain">
+      <div><h4 class="fw-bold mb-0" style="color:var(--navy-900)">SAINT ANDRÉ GITARAMA</h4><small class="text-muted">Smart School Management &amp; Parent Notification System &middot; Gitarama, Rwanda</small></div>
+    </div>
+    <div class="text-end"><strong>ACADEMIC TERM REPORT CARD</strong><br><small class="text-muted"><%= card.year_name %> &middot; <%= card.term_name %></small></div>
+  </div>
+  <div class="row g-3 small">
+    <div class="col-md-4"><span class="text-muted">STUDENT NAME</span><br><strong><%= card.first_name %> <%= card.last_name %></strong></div>
+    <div class="col-md-4"><span class="text-muted">STUDENT ID</span><br><strong><%= card.student_no %></strong></div>
+    <div class="col-md-4"><span class="text-muted">CLASS</span><br><strong><%= card.class_name %> <%= card.section %> (<%= card.level %>)</strong></div>
+  </div>
+</div></div>
+
+<div class="card mb-3"><div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>Subject</th><th>Code</th><th>Marks</th><th>Maximum</th><th>%</th><th>Grade</th><th>Teacher Comment</th></tr></thead>
+  <tbody>
+    <% details.forEach(d => { %>
+      <tr>
+        <td><strong><%= d.subject_name %></strong></td><td><%= d.code %></td>
+        <td><%= d.score %></td><td><%= d.max_score %></td>
+        <td><%= Number(d.max_score) ? ((d.score/d.max_score)*100).toFixed(1) : '0.0' %>%</td>
+        <td><span class="badge <%= ['A','B'].includes(d.grade) ? 'text-bg-success' : d.grade === 'F' ? 'text-bg-danger' : 'text-bg-warning' %>"><%= d.grade %></span></td>
+        <td class="small text-muted"><%= d.teacher_comment || '—' %></td>
+      </tr>
+    <% }); %>
+  </tbody>
+  <tfoot><tr class="fw-bold" style="background:#F1F5F9">
+    <td colspan="2">TOTAL / AVERAGE</td>
+    <td><%= Number(card.total_marks).toFixed(1) %></td>
+    <td><%= Number(card.max_marks).toFixed(1) %></td>
+    <td><%= Number(card.percentage).toFixed(1) %>%</td>
+    <td><%= card.grade %></td>
+    <td>Class Position: #<%= card.class_position || '—' %> of <%= card.class_size %></td>
+  </tr></tfoot>
+</table></div></div>
+
+<div class="row g-3">
+  <div class="col-md-6"><div class="card h-100"><div class="card-header card-title-accent"><i class="bi bi-calendar2-check me-1"></i> Attendance Summary</div><div class="card-body">
+    <div class="row g-2 text-center">
+      <div class="col-3"><div class="stat-label">Present</div><div class="fs-5 fw-bold text-success"><%= card.attendance_present %></div></div>
+      <div class="col-3"><div class="stat-label">Absent</div><div class="fs-5 fw-bold text-danger"><%= card.attendance_absent %></div></div>
+      <div class="col-3"><div class="stat-label">Late</div><div class="fs-5 fw-bold text-warning"><%= card.attendance_late %></div></div>
+      <div class="col-3"><div class="stat-label">Rate</div><div class="fs-5 fw-bold"><%= Number(card.attendance_rate).toFixed(1) %>%</div></div>
+    </div>
+    <hr>
+    <div class="small"><span class="text-muted">Overall Performance:</span> <strong><%= Number(card.percentage) >= 50 ? 'Passed' : 'Needs Improvement' %></strong> &nbsp;|&nbsp;
+      <span class="text-muted">Promotion:</span> <span class="badge-status badge-<%= card.promotion_status === 'Promoted' ? 'active' : 'inactive' %>"><%= card.promotion_status %></span></div>
+  </div></div></div>
+  <div class="col-md-6"><div class="card h-100"><div class="card-header card-title-accent"><i class="bi bi-chat-quote me-1"></i> Comments</div><div class="card-body small">
+    <div class="mb-3"><strong>Class Teacher:</strong><br><%= card.class_teacher_comment || '—' %></div>
+    <div><strong>Head Teacher:</strong><br><%= card.head_teacher_comment || '—' %></div>
+  </div></div></div>
+</div>
+<%- include('../partials/layout-end') %>

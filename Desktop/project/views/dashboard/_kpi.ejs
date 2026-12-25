@@ -1,0 +1,10 @@
+<div class="col-6 col-xl-3">
+  <div class="stat-card dash-kpi">
+    <div class="stat-icon <%= kpi.tone || 'navy' %>"><i class="bi <%= kpi.icon %>"></i></div>
+    <div class="dash-kpi-body">
+      <div class="stat-label"><%= kpi.label %></div>
+      <div class="stat-value <%= kpi.small ? 'stat-value-sm' : '' %>"><%= kpi.value %></div>
+      <% if (kpi.foot) { %><div class="stat-foot"><%= kpi.foot %></div><% } %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,208 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1>School Fees &amp; Payments</h1><p>Invoices, mobile money / cash receipts, balances and financial reporting</p></div>
+  <% if (canManage) { %>
+    <div class="d-flex gap-2">
+      <a href="/fees/financial-report.xlsx" class="btn btn-outline-primary"><i class="bi bi-file-earmark-excel me-1"></i> Financial Report</a>
+      <button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#paymentModal"><i class="bi bi-cash-coin me-1"></i> Record Payment</button>
+    </div>
+  <% } %>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="stat-card py-3"><div class="stat-icon navy"><i class="bi bi-receipt"></i></div><div><div class="stat-label">Total Billed</div><div class="stat-value" style="font-size:20px"><%= formatMoney(summary.billed) %></div><div class="stat-foot"><%= summary.invoice_count %> invoices</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card py-3"><div class="stat-icon green"><i class="bi bi-check2-circle"></i></div><div><div class="stat-label">Collected</div><div class="stat-value" style="font-size:20px"><%= formatMoney(summary.collected) %></div><div class="stat-foot">All recorded payments</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card py-3"><div class="stat-icon red"><i class="bi bi-exclamation-circle"></i></div><div><div class="stat-label">Outstanding</div><div class="stat-value" style="font-size:20px"><%= formatMoney(summary.outstanding) %></div><div class="stat-foot">Unpaid balances</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card py-3"><div class="stat-icon gold"><i class="bi bi-graph-up"></i></div><div><div class="stat-label">Collection Rate</div><div class="stat-value"><%= summary.billed ? Math.round((summary.collected / summary.billed) * 100) : 0 %>%</div><div class="stat-foot">Of total billed fees</div></div></div></div>
+</div>
+
+<div class="card mb-3"><div class="card-body py-3">
+  <form method="GET" action="/fees" class="row g-2 align-items-end">
+    <div class="col-md-3"><label class="form-label">Academic Year</label><select name="year_id" class="form-select"><option value="">All</option><% lookups.years.forEach(y => { %><option value="<%= y.id %>" <%= String(filters.year_id) === String(y.id) ? 'selected' : '' %>><%= y.name %></option><% }); %></select></div>
+    <div class="col-md-2"><label class="form-label">Term</label><select name="term_id" class="form-select"><option value="">All</option><% lookups.terms.forEach(t => { %><option value="<%= t.id %>" <%= String(filters.term_id) === String(t.id) ? 'selected' : '' %>><%= t.name %></option><% }); %></select></div>
+    <div class="col-md-2"><label class="form-label">Status</label><select name="status" class="form-select"><option value="">All</option><option <%= filters.status === 'Pending' ? 'selected' : '' %>>Pending</option><option <%= filters.status === 'Partial' ? 'selected' : '' %>>Partial</option><option <%= filters.status === 'Paid' ? 'selected' : '' %>>Paid</option></select></div>
+    <div class="col-md-3"><label class="form-label">Search</label><input name="search" class="form-control" placeholder="Student or invoice no" value="<%= filters.search %>"></div>
+    <div class="col-md-2 d-flex gap-1"><button class="btn btn-navy flex-grow-1">Filter</button><a href="/fees" class="btn btn-outline-secondary">Reset</a></div>
+  </form>
+</div></div>
+
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span class="card-title-accent"><i class="bi bi-list-check me-1"></i> Fee Invoices (<%= invoices.length %>)</span>
+    <% if (canManage) { %>
+      <div class="d-flex gap-2">
+        <form method="POST" action="/fees/reminders" onsubmit="return confirm('Send payment reminders to all parents with outstanding balances?')">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-sm btn-outline-warning"><i class="bi bi-bell me-1"></i> Send Reminders</button>
+        </form>
+        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#bulkInvoiceModal"><i class="bi bi-magic me-1"></i> Generate Term Invoices</button>
+        <button class="btn btn-sm btn-gold" data-bs-toggle="modal" data-bs-target="#invoiceModal"><i class="bi bi-plus-lg me-1"></i> Single Invoice</button>
+      </div>
+    <% } %>
+  </div>
+  <div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Invoice</th><th>Student</th><th>Fee / Term</th><th>Amount Due</th><th>Paid</th><th>Balance</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      <% invoices.forEach(i => { %>
+        <tr>
+          <td><small class="fw-bold"><%= i.invoice_no %></small><br><small class="text-muted"><%= formatDate(i.due_date) %></small></td>
+          <td><strong><%= i.first_name %> <%= i.last_name %></strong><br><small class="text-muted"><%= i.student_no %> &middot; <%= i.class_name || '' %> <%= i.section || '' %></small></td>
+          <td><%= i.fee_name %><br><small class="text-muted"><%= i.term_name %> &middot; <%= i.year_name %></small></td>
+          <td><%= formatMoney(i.amount_due) %></td>
+          <td class="text-success"><%= formatMoney(i.amount_paid) %></td>
+          <td class="fw-bold <%= Number(i.balance) > 0 ? 'text-danger' : '' %>"><%= formatMoney(i.balance) %></td>
+          <td><span class="badge-status badge-<%= i.status.toLowerCase() %>"><%= i.status %></span></td>
+          <td class="text-end">
+            <% if (canManage && Number(i.balance) > 0) { %>
+              <button class="btn btn-sm btn-outline-success pay-btn" data-id="<%= i.id %>" data-student="<%= i.first_name %> <%= i.last_name %>" data-balance="<%= i.balance %>"><i class="bi bi-cash me-1"></i> Pay</button>
+            <% } %>
+          </td>
+        </tr>
+      <% }); %>
+      <% if (!invoices.length) { %><tr><td colspan="8" class="text-center text-muted py-4">No invoices found.</td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card" id="payments">
+  <div class="card-header card-title-accent"><i class="bi bi-receipt me-1"></i> Payment History (<%= payments.length %>)</div>
+  <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+    <thead><tr><th>Receipt</th><th>Date</th><th>Student</th><th>Fee</th><th>Method</th><th>Reference</th><th class="text-end">Amount</th><th></th></tr></thead>
+    <tbody>
+      <% payments.forEach(p => { %>
+        <tr>
+          <td><strong><%= p.receipt_no %></strong></td>
+          <td><%= formatDate(p.payment_date) %></td>
+          <td><%= p.first_name %> <%= p.last_name %></td>
+          <td><%= p.fee_name %> (<%= p.term_name %>)</td>
+          <td><span class="badge text-bg-light"><%= p.method %></span></td>
+          <td><%= p.reference_no || '—' %></td>
+          <td class="text-end fw-bold text-success"><%= formatMoney(p.amount) %></td>
+          <td class="text-end"><a href="/fees/receipts/<%= p.id %>/pdf" class="btn btn-sm btn-outline-primary" title="PDF Receipt"><i class="bi bi-filetype-pdf"></i></a></td>
+        </tr>
+      <% }); %>
+      <% if (!payments.length) { %><tr><td colspan="8" class="text-center text-muted py-4">No payments recorded yet.</td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+
+<% if (canManage) { %>
+<div class="modal fade" id="paymentModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <form method="POST" action="/fees/payments">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="modal-header"><h5 class="modal-title">Record Payment</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-12"><label class="form-label">Invoice *</label><select name="invoice_id" class="form-select" required>
+        <option value="">-- Choose invoice --</option>
+        <% invoices.filter(i => Number(i.balance) > 0).forEach(i => { %><option value="<%= i.id %>" data-balance="<%= i.balance %>"><%= i.invoice_no %> — <%= i.first_name %> <%= i.last_name %> (<%= formatMoney(i.balance) %> due)</option><% }); %>
+      </select></div>
+      <div class="col-6"><label class="form-label">Amount (RWF) *</label><input type="number" step="0.01" min="1" name="amount" class="form-control" required></div>
+      <div class="col-6"><label class="form-label">Payment Date</label><input type="date" name="payment_date" class="form-control" value="<%= new Date().toISOString().slice(0,10) %>"></div>
+      <div class="col-6"><label class="form-label">Method *</label><select name="method" class="form-select"><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option><option>Cheque</option></select></div>
+      <div class="col-6"><label class="form-label">Reference No.</label><input name="reference_no" class="form-control" placeholder="Optional"></div>
+      <div class="col-12"><small class="text-muted">An official PDF receipt is generated and the parent is notified automatically.</small></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-gold" type="submit">Record &amp; Notify</button></div>
+  </form>
+</div></div></div>
+
+<div class="modal fade" id="invoiceModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <form method="POST" action="/fees/invoices">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="modal-header"><h5 class="modal-title">Create Invoice</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-12"><label class="form-label">Student *</label><select name="student_id" class="form-select" required><% lookups.students.forEach(s => { %><option value="<%= s.id %>"><%= s.student_no %> — <%= s.first_name %> <%= s.last_name %></option><% }); %></select></div>
+      <div class="col-6"><label class="form-label">Fee Type *</label><select name="fee_type_id" class="form-select" required><% feeTypes.forEach(f => { %><option value="<%= f.id %>"><%= f.name %> (<%= formatMoney(f.amount) %>)</option><% }); %></select></div>
+      <div class="col-6"><label class="form-label">Amount Due (RWF) *</label><input type="number" step="0.01" min="1" name="amount_due" class="form-control" required></div>
+      <div class="col-6"><label class="form-label">Academic Year *</label><select name="academic_year_id" class="form-select" required><% lookups.years.forEach(y => { %><option value="<%= y.id %>" <%= y.is_current ? 'selected' : '' %>><%= y.name %></option><% }); %></select></div>
+      <div class="col-6"><label class="form-label">Term *</label><select name="term_id" class="form-select" required><% lookups.terms.forEach(t => { %><option value="<%= t.id %>" <%= t.is_current ? 'selected' : '' %>><%= t.name %> (<%= t.year_name %>)</option><% }); %></select></div>
+      <div class="col-12"><label class="form-label">Due Date</label><input type="date" name="due_date" class="form-control"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-navy" type="submit">Create Invoice</button></div>
+  </form>
+</div></div></div>
+
+<div class="modal fade" id="bulkInvoiceModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <form method="POST" action="/fees/bulk-generate">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="modal-header"><h5 class="modal-title">Generate Invoices for a Term</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-12"><small class="text-muted">Creates invoices for all active students based on active fee types (respecting level restrictions). Existing invoices are skipped.</small></div>
+      <div class="col-6"><label class="form-label">Academic Year *</label><select name="academic_year_id" class="form-select" required><% lookups.years.forEach(y => { %><option value="<%= y.id %>" <%= y.is_current ? 'selected' : '' %>><%= y.name %></option><% }); %></select></div>
+      <div class="col-6"><label class="form-label">Term *</label><select name="term_id" class="form-select" required><% lookups.terms.forEach(t => { %><option value="<%= t.id %>" <%= t.is_current ? 'selected' : '' %>><%= t.name %> (<%= t.year_name %>)</option><% }); %></select></div>
+      <div class="col-12"><label class="form-label">Class (optional)</label><select name="class_id" class="form-select"><option value="">All Active Students</option><% classes.forEach(c => { %><option value="<%= c.id %>"><%= c.name %> <%= c.section %></option><% }); %></select></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-gold" type="submit">Generate Invoices</button></div>
+  </form>
+</div></div></div>
+
+<div class="card mt-3" id="fee-types">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span class="card-title-accent"><i class="bi bi-tags me-1"></i> Fee Structure</span>
+    <button class="btn btn-sm btn-outline-primary" id="newFeeTypeBtn"><i class="bi bi-plus-lg me-1"></i> Add Fee Type</button>
+  </div>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Fee</th><th>Level</th><th>Amount</th><th>Active</th><th class="text-end">Action</th></tr></thead>
+    <tbody><% feeTypes.forEach(f => { %><tr>
+      <td><strong><%= f.name %></strong><br><small class="text-muted"><%= f.description || '' %></small></td>
+      <td><%= f.level %></td><td><%= formatMoney(f.amount) %></td>
+      <td><span class="badge-status badge-<%= f.is_active ? 'active' : 'inactive' %>"><%= f.is_active ? 'Active' : 'Inactive' %></span></td>
+      <td class="text-end"><button class="btn btn-sm btn-outline-secondary edit-fee-type" data-id="<%= f.id %>" data-name="<%= f.name %>" data-description="<%= f.description || '' %>" data-amount="<%= f.amount %>" data-level="<%= f.level %>" data-active="<%= f.is_active ? '1' : '0' %>"><i class="bi bi-pencil"></i></button></td>
+    </tr><% }); %></tbody>
+  </table></div>
+</div>
+
+<div class="modal fade" id="feeTypeModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <form method="POST" action="/fees/fee-types" id="feeTypeForm">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="modal-header"><h5 class="modal-title" id="feeTypeTitle">Add Fee Type</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-12"><label class="form-label">Fee Name *</label><input name="name" class="form-control" required></div>
+      <div class="col-12"><label class="form-label">Description</label><input name="description" class="form-control"></div>
+      <div class="col-6"><label class="form-label">Default Amount (RWF) *</label><input type="number" step="0.01" min="1" name="amount" class="form-control" required></div>
+      <div class="col-6"><label class="form-label">Applies To</label><select name="level" class="form-select"><option>All</option><option>Nursery</option><option>Primary</option><option>Secondary</option></select></div>
+      <div class="col-12 form-check"><input class="form-check-input" type="checkbox" name="is_active" value="1" id="feeTypeActive" checked><label class="form-check-label" for="feeTypeActive">Active (included in bulk invoice generation)</label></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-gold" type="submit">Save Fee Type</button></div>
+  </form>
+</div></div></div>
+<% } %>
+
+<script>
+document.querySelectorAll('.pay-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const modal = new bootstrap.Modal(document.getElementById('paymentModal'));
+    const sel = document.querySelector('#paymentModal select[name="invoice_id"]');
+    sel.value = btn.dataset.id;
+    document.querySelector('#paymentModal input[name="amount"]').value = btn.dataset.balance;
+    modal.show();
+  });
+});
+
+const feeTypeModal = new bootstrap.Modal(document.getElementById('feeTypeModal'));
+const feeTypeForm = document.getElementById('feeTypeForm');
+function resetFeeTypeForm() {
+  feeTypeForm.reset();
+  feeTypeForm.action = '/fees/fee-types';
+  document.getElementById('feeTypeTitle').textContent = 'Add Fee Type';
+  document.getElementById('feeTypeActive').checked = true;
+}
+document.getElementById('newFeeTypeBtn')?.addEventListener('click', () => {
+  resetFeeTypeForm();
+  feeTypeModal.show();
+});
+document.querySelectorAll('.edit-fee-type').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    resetFeeTypeForm();
+    feeTypeForm.action = '/fees/fee-types/' + btn.dataset.id + '/edit';
+    document.getElementById('feeTypeTitle').textContent = 'Edit Fee Type';
+    feeTypeForm.elements.name.value = btn.dataset.name;
+    feeTypeForm.elements.description.value = btn.dataset.description;
+    feeTypeForm.elements.amount.value = btn.dataset.amount;
+    feeTypeForm.elements.level.value = btn.dataset.level;
+    document.getElementById('feeTypeActive').checked = btn.dataset.active === '1';
+    feeTypeModal.show();
+  });
+});
+</script>
+<%- include('../partials/layout-end') %>

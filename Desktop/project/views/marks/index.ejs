@@ -1,0 +1,207 @@
+<%
+  const typeBadge = (t) => ({
+    Examination: 'text-bg-primary', Assessment: 'text-bg-info',
+    Exercise: 'text-bg-secondary', Test: 'text-bg-warning'
+  }[t] || 'text-bg-light');
+  const typeIcon = (t) => ({
+    Examination: 'bi-file-earmark-check', Assessment: 'bi-clipboard2-check',
+    Exercise: 'bi-journal-check', Test: 'bi-pencil-square'
+  }[t] || 'bi-file-earmark-text');
+%>
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div>
+    <h1>Marks &amp; Assessments</h1>
+    <p>Teachers and administrators enter Examination, Assessment and Exercise marks for every student &mdash; parents are notified immediately</p>
+  </div>
+  <a href="/marks/template.csv?class_id=<%= encodeURIComponent(selected.class_id) %>" class="btn btn-outline-secondary">
+    <i class="bi bi-download me-1"></i> CSV Template
+  </a>
+</div>
+
+<div class="card mb-4"><div class="card-body py-3">
+  <form method="GET" action="/marks" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label">Examination / Assessment / Exercise</label>
+      <select name="exam_id" class="form-select" required>
+        <option value="">-- Choose assessment --</option>
+        <% assessments.forEach(a => { %>
+          <option value="<%= a.id %>" <%= selected.exam_id === String(a.id) ? 'selected' : '' %>>
+            <%= a.name %> (<%= a.exam_type %>) &middot; <%= a.term_name %>
+          </option>
+        <% }); %>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Class</label>
+      <select name="class_id" class="form-select" required>
+        <option value="">-- Choose class --</option>
+        <% lookups.classes.forEach(c => { %>
+          <option value="<%= c.id %>" <%= selected.class_id === String(c.id) ? 'selected' : '' %>><%= c.name %> <%= c.section %> (<%= c.student_count %> students)</option>
+        <% }); %>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Subject</label>
+      <select name="subject_id" class="form-select" required>
+        <option value="">-- Choose subject --</option>
+        <% lookups.subjects.forEach(s => { %>
+          <option value="<%= s.id %>" <%= selected.subject_id === String(s.id) ? 'selected' : '' %>><%= s.name %></option>
+        <% }); %>
+      </select>
+    </div>
+    <div class="col-md-2 d-grid"><button class="btn btn-navy" type="submit"><i class="bi bi-table me-1"></i> Open Mark Sheet</button></div>
+  </form>
+</div></div>
+
+<% if (exam && selected.class_id && selected.subject_id) { %>
+  <div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <span class="card-title-accent">
+        <i class="bi <%= typeIcon(exam.exam_type) %> me-1"></i>
+        Enter <%= exam.exam_type %> Marks &mdash; <%= students.length %> Students
+      </span>
+      <span class="small text-muted"><%= exam.name %> &middot; <%= lookups.subjects.find(s => String(s.id) === selected.subject_id)?.name %> &middot; Max <%= exam.max_marks %></span>
+    </div>
+    <form method="POST" action="/marks/save" id="marksGridForm">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="exam_id" value="<%= exam.id %>">
+      <input type="hidden" name="class_id" value="<%= selected.class_id %>">
+      <input type="hidden" name="subject_id" value="<%= selected.subject_id %>">
+      <div class="table-responsive"><table class="table table-sm table-bordered mb-0">
+        <thead><tr>
+          <th style="min-width:220px">Student</th>
+          <th class="text-center" style="width:130px">Score / <%= exam.max_marks %></th>
+          <th class="text-center" style="width:80px">Grade</th>
+          <th style="min-width:180px">Remark (optional)</th>
+        </tr></thead>
+        <tbody>
+          <% students.forEach(st => {
+               const m = existing.get(Number(st.id));
+          %>
+            <tr>
+              <td><strong><%= st.first_name %> <%= st.last_name %></strong><br><small class="text-muted"><%= st.student_no %></small></td>
+              <td><input type="number" min="0" max="<%= exam.max_marks %>" step="0.5" name="scores[<%= st.id %>]" class="form-control form-control-sm text-center marks-grid-score"
+                data-max="<%= exam.max_marks %>" value="<%= m ? m.score : '' %>" placeholder="0"></td>
+              <td class="text-center"><span class="marks-grid-grade badge text-bg-light"><%= m ? m.grade : '—' %></span></td>
+              <td><input type="text" name="remarks[<%= st.id %>]" class="form-control form-control-sm" maxlength="120" value="<%= m?.remark || '' %>" placeholder="e.g. Very good"></td>
+            </tr>
+          <% }); %>
+          <% if (!students.length) { %><tr><td colspan="4" class="text-center text-muted py-4">No active students in this class.</td></tr><% } %>
+        </tbody>
+      </table></div>
+      <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="notify_parents" value="1" id="notifyGrid" checked>
+          <label class="form-check-label small" for="notifyGrid">
+            <i class="bi bi-bell me-1"></i> Send a notification with your name to each student's parents when marks are uploaded
+          </label>
+        </div>
+        <button class="btn btn-navy" type="submit" <%= students.length ? '' : 'disabled' %>>
+          <i class="bi bi-save me-1"></i> Save Marks &amp; Notify Parents
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header card-title-accent"><i class="bi bi-filetype-csv me-1"></i> Bulk Upload Marks from CSV</div>
+    <div class="card-body">
+      <p class="small text-muted mb-3">Upload one CSV file with <code>student_no,score,remark</code> columns for all students in the selected class. Parents receive a notification for every changed mark.</p>
+      <form method="POST" action="/marks/upload" enctype="multipart/form-data" class="row g-3 align-items-end">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="exam_id" value="<%= exam.id %>">
+        <input type="hidden" name="class_id" value="<%= selected.class_id %>">
+        <input type="hidden" name="subject_id" value="<%= selected.subject_id %>">
+        <div class="col-md-5">
+          <label class="form-label">CSV File (.csv)</label>
+          <input type="file" name="csv" class="form-control" accept=".csv,.txt" required>
+        </div>
+        <div class="col-md-4">
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="notify_parents" value="1" id="notifyCsv" checked>
+            <label class="form-check-label small" for="notifyCsv">Notify parents on upload</label>
+          </div>
+          <a href="/marks/template.csv?class_id=<%= encodeURIComponent(selected.class_id) %>" class="small"><i class="bi bi-download me-1"></i> Download CSV for this class</a>
+        </div>
+        <div class="col-md-3 d-grid"><button class="btn btn-gold" type="submit"><i class="bi bi-upload me-1"></i> Upload Marks</button></div>
+      </form>
+    </div>
+  </div>
+<% } %>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header card-title-accent"><i class="bi bi-list-check me-1"></i> Examinations, Assessments &amp; Exercises</div>
+      <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+        <thead><tr><th>Name</th><th>Type</th><th>Term</th><th class="text-center">Marks</th><th class="text-end">Enter</th></tr></thead>
+        <tbody>
+          <% assessments.forEach(a => { %>
+            <tr>
+              <td class="fw-bold" style="color:var(--navy-900)"><%= a.name %></td>
+              <td><span class="badge <%= typeBadge(a.exam_type) %>"><%= a.exam_type %></span></td>
+              <td class="small"><%= a.term_name %></td>
+              <td class="text-center"><span class="badge text-bg-light"><%= a.marks_count %></span></td>
+              <td class="text-end"><a href="/marks?exam_id=<%= a.id %>&class_id=<%= encodeURIComponent(selected.class_id) %>&subject_id=<%= encodeURIComponent(selected.subject_id) %>" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil-square"></i> Marks</a></td>
+            </tr>
+          <% }); %>
+          <% if (!assessments.length) { %><tr><td colspan="5" class="text-center text-muted py-4">No assessments created yet. Use the form on the right to create one.</td></tr><% } %>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header card-title-accent"><i class="bi bi-plus-circle me-1"></i> Create Examination, Assessment or Exercise</div>
+      <div class="card-body">
+        <form method="POST" action="/marks/create" class="row g-3">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="col-12"><label class="form-label">Name *</label><input name="name" class="form-control" placeholder="e.g. Exercise 1, Continuous Assessment 2, Mid-Term Exam" required></div>
+          <div class="col-6"><label class="form-label">Type *</label>
+            <select name="exam_type" class="form-select" required>
+              <option>Examination</option><option>Assessment</option><option>Exercise</option><option>Test</option>
+            </select>
+          </div>
+          <div class="col-6"><label class="form-label">Maximum Marks *</label><input type="number" name="max_marks" class="form-control" value="100" min="1" max="1000" required></div>
+          <div class="col-6"><label class="form-label">Academic Year *</label>
+            <select name="academic_year_id" class="form-select" required><% lookups.years.forEach(y => { %><option value="<%= y.id %>" <%= y.is_current ? 'selected' : '' %>><%= y.name %></option><% }); %></select>
+          </div>
+          <div class="col-6"><label class="form-label">Term *</label>
+            <select name="term_id" class="form-select" required><% lookups.terms.forEach(t => { %><option value="<%= t.id %>" <%= t.is_current ? 'selected' : '' %>><%= t.name %> (<%= t.year_name %>)</option><% }); %></select>
+          </div>
+          <div class="col-6"><label class="form-label">Class (optional)</label>
+            <select name="class_id" class="form-select"><option value="">-- Any --</option><% lookups.classes.forEach(c => { %><option value="<%= c.id %>"><%= c.name %> <%= c.section %></option><% }); %></select>
+          </div>
+          <div class="col-6"><label class="form-label">Subject (optional)</label>
+            <select name="subject_id" class="form-select"><option value="">-- Any --</option><% lookups.subjects.forEach(s => { %><option value="<%= s.id %>"><%= s.name %></option><% }); %></select>
+          </div>
+          <div class="col-12"><button class="btn btn-gold w-100" type="submit"><i class="bi bi-plus-lg me-1"></i> Create &amp; Enter Marks</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function gradeFor(pct) {
+  if (pct >= 90) return 'A';
+  if (pct >= 80) return 'B';
+  if (pct >= 70) return 'C';
+  if (pct >= 60) return 'D';
+  if (pct >= 50) return 'E';
+  return 'F';
+}
+document.querySelectorAll('.marks-grid-score').forEach((input) => {
+  input.addEventListener('input', () => {
+    const badge = input.closest('tr').querySelector('.marks-grid-grade');
+    if (!badge) return;
+    if (input.value === '') { badge.textContent = '—'; badge.className = 'marks-grid-grade badge text-bg-light'; return; }
+    const pct = (Number(input.value) / Number(input.dataset.max || 100)) * 100;
+    const g = gradeFor(pct);
+    badge.textContent = g;
+    badge.className = 'marks-grid-grade badge ' + (['A','B'].includes(g) ? 'text-bg-success' : ['C','D','E'].includes(g) ? 'text-bg-warning' : 'text-bg-danger');
+  });
+});
+</script>
+<%- include('../partials/layout-end') %>

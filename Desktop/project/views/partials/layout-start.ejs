@@ -1,0 +1,27 @@
+<%- include('header') %>
+<%- include('sidebar') %>
+<div class="main-area">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="topbar-toggle" id="sidebarToggle" type="button"><i class="bi bi-list"></i> Menu</button>
+      <h2 class="topbar-title"><%= title %></h2>
+    </div>
+    <div class="topbar-right d-flex align-items-center gap-3">
+      <% if (currentUser) { %>
+        <% if (currentYear && currentTerm) { %>
+          <span class="badge text-bg-light d-none d-md-inline-block"><%= currentYear.name %> &middot; <%= currentTerm.name %></span>
+        <% } %>
+        <a href="/notifications" class="position-relative text-decoration-none" title="Notifications" style="color:var(--navy-900)">
+          <i class="bi bi-bell fs-5"></i>
+          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="unreadBadge" style="font-size:10px"><%= unreadNotifications || 0 %></span>
+        </a>
+        <%- include('topbar-profile') %>
+      <% } %>
+    </div>
+  </header>
+  <main class="content">
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type === 'error' ? 'danger' : 'success' %> flash-alert" data-auto-dismiss>
+        <i class="bi bi-<%= flash.type === 'error' ? 'exclamation-triangle' : 'check-circle' %> me-2"></i><%= flash.message %>
+      </div>
+    <% } %>

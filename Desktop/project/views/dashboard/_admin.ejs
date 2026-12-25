@@ -1,0 +1,193 @@
+<%
+  const d = admin;
+  const o = d.overview;
+  const actions = [
+    { label: 'Add Student', icon: 'bi-person-plus', path: '/students/new', perm: 'students.manage' },
+    { label: 'Review Requests', icon: 'bi-person-check', path: '/registrations', perm: 'students.manage' },
+    { label: 'Mark Attendance', icon: 'bi-calendar2-check', path: '/attendance', perm: 'attendance.record' },
+    { label: 'Record Payment', icon: 'bi-cash-coin', path: '/fees', perm: 'fees.manage' },
+    { label: 'Send Notice', icon: 'bi-megaphone', path: '/notifications', perm: 'notifications.send' },
+    { label: 'Report Cards', icon: 'bi-filetype-pdf', path: '/reports', perm: 'reports.generate' },
+    { label: 'Users & Roles', icon: 'bi-shield-lock', path: '/users', perm: 'users.manage' },
+  ].filter(a => hasPermission(a.perm));
+  const collectionRate = (o.fees.collected + o.fees.outstanding) > 0
+    ? Math.round((o.fees.collected / (o.fees.collected + o.fees.outstanding)) * 1000) / 10 : 0;
+%>
+
+<div class="row g-3 mb-4">
+  <%- include('_kpi', { kpi: { label: 'Active Students', value: o.students.active, tone: 'navy', icon: 'bi-mortarboard',
+    foot: `${o.students.male} boys · ${o.students.female} girls` } }) %>
+  <%- include('_kpi', { kpi: { label: 'Teaching Staff', value: o.teachers.active, tone: 'gold', icon: 'bi-person-workspace',
+    foot: `${o.teachers.total} total · ${o.classes} active classes` } }) %>
+  <%- include('_kpi', { kpi: { label: 'Fees Collected', value: formatMoney(o.fees.collected), tone: 'green', icon: 'bi-cash-coin', small: true,
+    foot: `${collectionRate}% collection rate` } }) %>
+  <%- include('_kpi', { kpi: { label: 'Outstanding Fees', value: formatMoney(o.fees.outstanding), tone: 'red', icon: 'bi-exclamation-circle', small: true,
+    foot: `${d.today.unpaid_invoices} unpaid invoices` } }) %>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="card-title-accent"><i class="bi bi-lightning-charge"></i> Today's Pulse</span>
+        <span class="dash-chip"><i class="bi bi-circle-fill me-1"></i> Live</span>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-6 col-md-3"><div class="dash-mini"><i class="bi bi-calendar2-check"></i><strong><%= d.today.attendance_marked %></strong><span>Attendance marked</span></div></div>
+          <div class="col-6 col-md-3"><div class="dash-mini"><i class="bi bi-door-open"></i><strong><%= d.today.gate_events %></strong><span>Gate events</span></div></div>
+          <div class="col-6 col-md-3"><div class="dash-mini"><i class="bi bi-receipt"></i><strong><%= d.today.payments_today %></strong><span>Payments today</span></div></div>
+          <div class="col-6 col-md-3"><div class="dash-mini"><i class="bi bi-bus-front"></i><strong><%= d.today.active_buses %></strong><span>Active buses</span></div></div>
+        </div>
+        <div class="dash-progress-wrap mt-4">
+          <div class="d-flex justify-content-between small fw-semibold mb-2">
+            <span>School Attendance Rate</span><span class="text-success"><%= o.attendance.rate %>%</span>
+          </div>
+          <div class="dash-progress"><div class="dash-progress-bar bg-success" style="width:<%= o.attendance.rate %>%"></div></div>
+          <div class="d-flex justify-content-between small fw-semibold mt-3 mb-2">
+            <span>Average Academic Performance</span><span class="text-navy"><%= o.performance.average %>%</span>
+          </div>
+          <div class="dash-progress"><div class="dash-progress-bar" style="width:<%= o.performance.average %>%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><span class="card-title-accent"><i class="bi bi-lightning"></i> Quick Actions</span></div>
+      <div class="card-body">
+        <div class="row g-2">
+          <% actions.forEach(a => { %>
+            <div class="col-6">
+              <a href="<%= a.path %>" class="dash-action"><i class="bi <%= a.icon %>"></i><span><%= a.label %></span></a>
+            </div>
+          <% }); %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-pie-chart"></i> Attendance Breakdown</div>
+      <div class="card-body dash-chart"><canvas id="attendanceChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-bar-chart"></i> Average by Subject</div>
+      <div class="card-body dash-chart"><canvas id="performanceChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-graph-up-arrow"></i> Fee Collections</div>
+      <div class="card-body dash-chart"><canvas id="collectionsChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<% if (d.recentStudents && d.recentStudents.length) { %>
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span class="card-title-accent"><i class="bi bi-person-badge"></i> Student Photo Directory</span>
+    <a href="/students" class="dash-link">All students <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="card-body">
+    <div class="row g-2">
+      <% d.recentStudents.forEach(st => { %>
+        <div class="col-6 col-md-4 col-xl-2">
+          <a href="/students/<%= st.id %>" class="dash-student-card">
+            <%- include('_avatar', { photo: st.photo, name: `${st.first_name} ${st.last_name}`, size: 'md' }) %>
+            <div class="min-w-0">
+              <div class="dash-student-name text-truncate"><%= st.first_name %> <%= st.last_name %></div>
+              <div class="dash-student-meta text-truncate"><%= st.student_no %></div>
+              <div class="dash-student-meta text-truncate"><%= st.class_name ? st.class_name + ' ' + (st.section || '') : 'Unassigned' %></div>
+            </div>
+          </a>
+        </div>
+      <% }); %>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="card-title-accent"><i class="bi bi-receipt"></i> Recent Payments</span>
+        <a href="/fees" class="dash-link">View all <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead><tr><th></th><th>Receipt No.</th><th>Student</th><th>Date</th><th>Method</th><th class="text-end">Amount</th></tr></thead>
+          <tbody>
+            <% if (d.recentPayments.length) { d.recentPayments.forEach(p => { %>
+              <tr>
+                <td><%- include('_avatar', { photo: p.photo, name: p.student_name, size: 'sm' }) %></td>
+                <td><span class="badge text-bg-light"><%= p.receipt_no %></span></td>
+                <td><strong><%= p.student_name %></strong> <small class="text-muted">(<%= p.student_no %>)</small></td>
+                <td><%= formatDate(p.payment_date) %></td>
+                <td><%= p.method %></td>
+                <td class="text-end fw-bold text-success"><%= formatMoney(p.amount) %></td>
+              </tr>
+            <% }); } else { %>
+              <tr><td colspan="6" class="dash-empty">No payments recorded yet.</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-megaphone"></i> Latest Announcements</div>
+      <div class="card-body p-0">
+        <% if (d.announcements.length) { %>
+          <div class="list-group list-group-flush">
+            <% d.announcements.forEach(a => { %>
+              <div class="list-group-item py-3 px-3">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <% if (a.pinned) { %><i class="bi bi-pin-angle-fill text-warning"></i><% } %>
+                  <strong class="small"><%= a.title %></strong>
+                </div>
+                <div class="small text-muted"><span class="text-capitalize"><%= a.audience %></span> · <%= formatDate(a.published_at) %></div>
+              </div>
+            <% }); %>
+          </div>
+        <% } else { %>
+          <div class="dash-empty py-5">No announcements yet.</div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<% if (d.overdue.length) { %>
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span class="card-title-accent"><i class="bi bi-exclamation-triangle"></i> Oldest Outstanding Invoices</span>
+    <a href="/fees" class="dash-link">Manage fees <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th></th><th>Invoice</th><th>Student</th><th>Due Date</th><th>Status</th><th class="text-end">Balance</th></tr></thead>
+      <tbody>
+        <% d.overdue.forEach(i => { %>
+          <tr>
+            <td><%- include('_avatar', { photo: i.photo, name: i.student_name, size: 'sm' }) %></td>
+            <td><span class="badge text-bg-light"><%= i.invoice_no %></span></td>
+            <td><strong><%= i.student_name %></strong> <small class="text-muted">(<%= i.student_no %>)</small></td>
+            <td><%= formatDate(i.due_date) %></td>
+            <td><span class="badge-status badge-<%= i.status === 'Partial' ? 'partial' : 'absent' %>"><%= i.status %></span></td>
+            <td class="text-end fw-bold text-danger"><%= formatMoney(i.balance) %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<% } %>

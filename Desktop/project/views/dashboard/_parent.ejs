@@ -1,0 +1,105 @@
+<%
+  const d = parent;
+  const s = d.stats;
+%>
+
+<div class="row g-3 mb-4">
+  <%- include('_kpi', { kpi: { label: 'Linked Children', value: s.children, tone: 'navy', icon: 'bi-people',
+    foot: `${s.ratedChildren} with attendance records` } }) %>
+  <%- include('_kpi', { kpi: { label: 'Combined Fee Balance', value: formatMoney(s.balance), tone: s.balance > 0 ? 'red' : 'green', icon: 'bi-wallet2', small: true,
+    foot: 'Across all children' } }) %>
+  <%- include('_kpi', { kpi: { label: 'Attendance Rate', value: `${s.attendanceRate}%`, tone: 'green', icon: 'bi-calendar2-check',
+    foot: 'Combined attendance' } }) %>
+  <%- include('_kpi', { kpi: { label: 'Average Score', value: `${s.averageScore}%`, tone: 'gold', icon: 'bi-bar-chart-line',
+    foot: 'Across graded children' } }) %>
+</div>
+
+<div class="dash-section-title mb-3"><i class="bi bi-people me-2"></i> Linked children</div>
+<div class="row g-3 mb-4">
+  <% if (d.children.length) { d.children.forEach(c => { %>
+    <div class="col-md-6 col-xl-4">
+      <div class="card dash-child h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <%- include('_avatar', { photo: c.photo, name: `${c.first_name} ${c.last_name}`, size: 'md' }) %>
+            <div class="min-w-0">
+              <div class="fw-bold text-navy"><%= c.first_name %> <%= c.last_name %></div>
+              <div class="small text-muted"><%= c.student_no %> · <%= c.class_name ? c.class_name + ' ' + (c.section || '') : 'Unassigned' %></div>
+            </div>
+          </div>
+          <div class="dash-child-stats">
+            <div><span>Attendance</span><strong><%= c.attendanceRate %>%</strong></div>
+            <div><span>Average</span><strong><%= c.averageScore %>%</strong></div>
+            <div><span>Balance</span><strong class="<%= c.balance > 0 ? 'text-danger' : 'text-success' %>"><%= formatMoney(c.balance) %></strong></div>
+          </div>
+          <a href="/parent/child/<%= c.id %>" class="btn btn-sm btn-outline-primary w-100 mt-3"><i class="bi bi-arrow-up-right me-1"></i> View Child Details</a>
+        </div>
+      </div>
+    </div>
+  <% }); } else { %>
+    <div class="col-12"><div class="card"><div class="dash-empty py-5">No children are linked to your account yet. Contact the school office.</div></div></div>
+  <% } %>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-pie-chart"></i> Children's Attendance</div>
+      <div class="card-body dash-chart"><canvas id="attendanceChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-bar-chart"></i> Average Score by Child</div>
+      <div class="card-body dash-chart"><canvas id="progressChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="card-title-accent"><i class="bi bi-receipt"></i> Recent Fee Invoices</span>
+        <a href="/fees" class="dash-link">All fees <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead><tr><th></th><th>Invoice</th><th>Student</th><th>Due Date</th><th>Status</th><th class="text-end">Balance</th></tr></thead>
+          <tbody>
+            <% if (d.invoices.length) { d.invoices.forEach(i => { %>
+              <tr>
+                <td><%- include('_avatar', { photo: i.photo, name: i.student_name, size: 'sm' }) %></td>
+                <td><span class="badge text-bg-light"><%= i.invoice_no %></span></td>
+                <td><strong><%= i.student_name %></strong></td>
+                <td><%= formatDate(i.due_date) %></td>
+                <td><span class="badge-status badge-<%= i.status === 'Paid' ? 'paid' : (i.status === 'Partial' ? 'partial' : 'absent') %>"><%= i.status %></span></td>
+                <td class="text-end fw-bold <%= i.amount_due - i.paid > 0 ? 'text-danger' : 'text-success' %>"><%= formatMoney(Math.max(i.amount_due - i.paid, 0)) %></td>
+              </tr>
+            <% }); } else { %>
+              <tr><td colspan="6" class="dash-empty">No fee invoices yet.</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><span class="card-title-accent"><i class="bi bi-lightning"></i> Quick Links</span></div>
+      <div class="card-body">
+        <div class="row g-2">
+          <div class="col-6"><a href="/parent" class="dash-action"><i class="bi bi-person-heart"></i><span>Parent Portal</span></a></div>
+          <div class="col-6"><a href="/fees" class="dash-action"><i class="bi bi-cash-coin"></i><span>Fees &amp; Payments</span></a></div>
+          <div class="col-6"><a href="/results/my" class="dash-action"><i class="bi bi-bar-chart-line"></i><span>Results</span></a></div>
+          <div class="col-6"><a href="/messages" class="dash-action"><i class="bi bi-chat-left-text"></i><span>Message School</span></a></div>
+          <div class="col-6"><a href="/transport" class="dash-action"><i class="bi bi-bus-front"></i><span>Transport</span></a></div>
+          <div class="col-6"><a href="/notifications" class="dash-action"><i class="bi bi-bell"></i><span>Notifications</span></a></div>
+        </div>
+        <% if (d.announcements.length) { %>
+          <div class="dash-note mt-3"><i class="bi bi-megaphone me-1"></i> <%= d.announcements[0].title %></div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>

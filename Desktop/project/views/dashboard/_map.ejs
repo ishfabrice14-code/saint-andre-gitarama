@@ -1,0 +1,59 @@
+<%
+  const hasJsKey = typeof mapsEnabled !== 'undefined' && mapsEnabled && googleMapsKey;
+  const buses = (typeof mapBuses !== 'undefined' && mapBuses ? mapBuses : [])
+    .filter(b => b.latitude != null && b.longitude != null);
+%>
+<div class="card mb-4 dash-map-card">
+  <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span class="card-title-accent"><i class="bi bi-geo-alt-fill"></i> Live Google Map &middot; <%= school.name %></span>
+    <a href="https://www.google.com/maps/search/?api=1&query=<%= schoolLat %>,<%= schoolLng %>" target="_blank" rel="noopener" class="dash-link">
+      <i class="bi bi-box-arrow-up-right me-1"></i>Open in Google Maps
+    </a>
+  </div>
+  <div class="card-body p-0">
+    <% if (hasJsKey) { %>
+      <div id="dashGoogleMap" class="dash-map-frame"></div>
+    <% } else { %>
+      <iframe class="dash-map-frame"
+              title="Google Map showing <%= school.name %> in <%= school.location %>"
+              src="https://maps.google.com/maps?q=<%= schoolLat %>,<%= schoolLng %>&z=15&output=embed"
+              loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+    <% } %>
+    <div class="dash-map-caption">
+      <span><i class="bi bi-geo-alt me-1"></i><%= school.address || school.location || 'Gitarama, Rwanda' %></span>
+      <span class="dash-map-coords"><i class="bi bi-crosshair me-1"></i><%= Number(schoolLat).toFixed(4) %>, <%= Number(schoolLng).toFixed(4) %></span>
+    </div>
+  </div>
+</div>
+
+<% if (hasJsKey) { %>
+<script>
+const DASH_MAP_BUSES = <%- JSON.stringify(buses.map(b => ({ id: b.id, plate: b.plate_number, route: b.route_name, lat: Number(b.latitude), lng: Number(b.longitude) }))) %>;
+window.initSagMaps = function () {
+  const el = document.getElementById('dashGoogleMap');
+  if (!el || !window.google || !google.maps) return;
+  const center = { lat: <%= Number(schoolLat) %>, lng: <%= Number(schoolLng) %> };
+  const map = new google.maps.Map(el, { center, zoom: 14, mapTypeId: 'roadmap' });
+  new google.maps.Marker({
+    position: center, map,
+    title: '<%= school.name %>',
+    icon: { url: '<%= schoolLogoSrc %>', scaledSize: new google.maps.Size(42, 42) }
+  });
+  const schoolInfo = new google.maps.InfoWindow({
+    content: '<strong><%= school.name %></strong><br><%= (school.address || school.location || "").replace(/'/g, "\\'") %>'
+  });
+  const schoolMarker = new google.maps.Marker({ position: center, map, visible: false });
+  schoolInfo.open({ anchor: schoolMarker });
+  DASH_MAP_BUSES.forEach(b => {
+    const marker = new google.maps.Marker({
+      position: { lat: b.lat, lng: b.lng }, map, title: b.plate,
+      label: { text: 'BUS', color: '#fff', fontSize: '9px', fontWeight: 'bold' },
+      icon: { path: google.maps.SymbolPath.CIRCLE, scale: 15, fillColor: '#0B1F3A', fillOpacity: 1, strokeColor: '#C9A227', strokeWeight: 3 }
+    });
+    const info = new google.maps.InfoWindow({ content: '<strong>' + b.plate + '</strong><br>' + (b.route || 'School route') });
+    marker.addListener('click', () => info.open({ anchor: marker }));
+  });
+};
+if (window.google && google.maps) window.initSagMaps();
+</script>
+<% } %>

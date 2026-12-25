@@ -1,0 +1,46 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1>Register New Student</h1><p>Submit a student admission request for school review and approval</p></div>
+  <a href="/registrations" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>My Requests</a>
+</div>
+
+<% if (errors && errors.length) { %>
+  <div class="alert alert-danger flash-alert"><i class="bi bi-exclamation-triangle me-2"></i>
+    <ul class="mb-0 ps-3"><% errors.forEach(e => { %><li><%= e %></li><% }); %></ul>
+  </div>
+<% } %>
+
+<div class="card">
+  <div class="card-body">
+    <form method="POST" action="/registrations/new" enctype="multipart/form-data" class="row g-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="col-md-6"><label class="form-label">First Name *</label><input name="first_name" class="form-control" value="<%= values.first_name || '' %>" required></div>
+      <div class="col-md-6"><label class="form-label">Last Name *</label><input name="last_name" class="form-control" value="<%= values.last_name || '' %>" required></div>
+      <div class="col-md-4"><label class="form-label">Gender *</label>
+        <select name="gender" class="form-select" required>
+          <option value="">Select gender</option>
+          <option value="Female" <%= values.gender === 'Female' ? 'selected' : '' %>>Female</option>
+          <option value="Male" <%= values.gender === 'Male' ? 'selected' : '' %>>Male</option>
+        </select>
+      </div>
+      <div class="col-md-4"><label class="form-label">Date of Birth</label><input type="date" name="date_of_birth" class="form-control" value="<%= values.date_of_birth || '' %>"></div>
+      <div class="col-md-4"><label class="form-label">Proposed Class</label>
+        <select name="current_class_id" class="form-select">
+          <option value="">Unassigned</option>
+          <% classes.forEach(c => { %>
+            <option value="<%= c.id %>" <%= String(values.current_class_id) === String(c.id) ? 'selected' : '' %>><%= c.name %> <%= c.section || '' %></option>
+          <% }); %>
+        </select>
+      </div>
+      <div class="col-md-6"><label class="form-label">Guardian Name *</label><input name="guardian_name" class="form-control" value="<%= values.guardian_name || '' %>" required></div>
+      <div class="col-md-6"><label class="form-label">Guardian Phone *</label><input name="guardian_phone" class="form-control" value="<%= values.guardian_phone || '' %>" required></div>
+      <div class="col-12"><label class="form-label">Additional Notes</label><textarea name="notes" class="form-control" rows="2" placeholder="Previous school, special requirements, etc."><%= values.notes || '' %></textarea></div>
+      <div class="col-md-6"><label class="form-label">Student Photo (JPG, PNG, WEBP &middot; max 2 MB)</label><input type="file" name="photo" class="form-control" accept=".jpg,.jpeg,.png,.webp"></div>
+      <div class="col-12 d-flex gap-2 pt-2">
+        <button type="submit" class="btn btn-gold"><i class="bi bi-send me-1"></i> Submit Request</button>
+        <a href="/registrations" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+<%- include('../partials/layout-end') %>

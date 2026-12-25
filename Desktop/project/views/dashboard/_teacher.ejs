@@ -1,0 +1,119 @@
+<%
+  const d = teacher;
+  const s = d.stats;
+%>
+
+<div class="row g-3 mb-4">
+  <%- include('_kpi', { kpi: { label: 'My Classes', value: s.classes, tone: 'navy', icon: 'bi-building',
+    foot: `${s.students} students in your classes` } }) %>
+  <%- include('_kpi', { kpi: { label: 'Assigned Subjects', value: s.subjects, tone: 'gold', icon: 'bi-journal-text',
+    foot: d.teacher?.specialization || 'Current academic year' } }) %>
+  <%- include('_kpi', { kpi: { label: 'Attendance Rate', value: `${s.attendanceRate}%`, tone: 'green', icon: 'bi-calendar2-check',
+    foot: 'Across your classes' } }) %>
+  <%- include('_kpi', { kpi: { label: 'Marks Entered', value: s.marks, tone: 'blue', icon: 'bi-clipboard-check',
+    foot: `Average ${s.average}%` } }) %>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="card-title-accent"><i class="bi bi-building"></i> My Classes</span>
+        <a href="/classes" class="dash-link">All classes <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead><tr><th>Class</th><th>Level</th><th>Room</th><th>Role</th><th class="text-center">Students</th><th class="text-end">Open</th></tr></thead>
+          <tbody>
+            <% if (d.classes.length) { d.classes.forEach(c => { %>
+              <tr>
+                <td><strong><%= c.name %> <%= c.section %></strong></td>
+                <td><%= c.level %></td>
+                <td><%= c.room || '—' %></td>
+                <td><span class="badge-status <%= c.is_class_teacher ? 'badge-active' : 'badge-excused' %>"><%= c.is_class_teacher ? 'Class Teacher' : 'Subject Teacher' %></span></td>
+                <td class="text-center"><%= c.student_count %></td>
+                <td class="text-end"><a href="/classes/<%= c.id %>" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-up-right"></i></a></td>
+              </tr>
+            <% }); } else { %>
+              <tr><td colspan="6" class="dash-empty">No classes assigned to you yet. Contact the school administrator.</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><span class="card-title-accent"><i class="bi bi-lightning"></i> Quick Actions</span></div>
+      <div class="card-body">
+        <div class="row g-2">
+          <div class="col-6"><a href="/attendance" class="dash-action"><i class="bi bi-calendar2-check"></i><span>Mark Attendance</span></a></div>
+          <div class="col-6"><a href="/marks" class="dash-action"><i class="bi bi-clipboard-check"></i><span>Upload Marks</span></a></div>
+          <div class="col-6"><a href="/messages" class="dash-action"><i class="bi bi-chat-left-text"></i><span>Messages</span></a></div>
+          <div class="col-6"><a href="/announcements" class="dash-action"><i class="bi bi-megaphone"></i><span>Announcements</span></a></div>
+          <div class="col-6"><a href="/reports" class="dash-action"><i class="bi bi-filetype-pdf"></i><span>Report Cards</span></a></div>
+          <div class="col-6"><a href="/attendance/qr-sheet" class="dash-action"><i class="bi bi-qr-code"></i><span>QR Sheets</span></a></div>
+          <div class="col-6"><a href="/students/new" class="dash-action"><i class="bi bi-person-plus"></i><span>Register Student</span></a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<% if (d.students && d.students.length) { %>
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span class="card-title-accent"><i class="bi bi-person-badge"></i> Students in My Classes</span>
+    <a href="/students" class="dash-link">Student directory <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="card-body">
+    <div class="row g-2">
+      <% d.students.forEach(st => { %>
+        <div class="col-6 col-md-4 col-xl-3">
+          <a href="/students/<%= st.id %>" class="dash-student-card">
+            <%- include('_avatar', { photo: st.photo, name: `${st.first_name} ${st.last_name}`, size: 'md' }) %>
+            <div class="min-w-0">
+              <div class="dash-student-name text-truncate"><%= st.first_name %> <%= st.last_name %></div>
+              <div class="dash-student-meta text-truncate"><%= st.student_no %></div>
+              <div class="dash-student-meta text-truncate"><%= st.class_name ? st.class_name + ' ' + (st.section || '') : 'Unassigned' %></div>
+            </div>
+          </a>
+        </div>
+      <% }); %>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-pie-chart"></i> Attendance Breakdown</div>
+      <div class="card-body dash-chart"><canvas id="attendanceChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-bar-chart"></i> Average by Subject (My Classes)</div>
+      <div class="card-body dash-chart"><canvas id="performanceChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header card-title-accent"><i class="bi bi-megaphone"></i> School Announcements</div>
+  <div class="card-body p-0">
+    <% if (d.announcements.length) { %>
+      <div class="list-group list-group-flush">
+        <% d.announcements.forEach(a => { %>
+          <div class="list-group-item py-3 px-3">
+            <strong class="small"><%= a.title %></strong>
+            <div class="small text-muted"><%= a.author || 'School Office' %> · <%= formatDate(a.published_at) %></div>
+          </div>
+        <% }); %>
+      </div>
+    <% } else { %>
+      <div class="dash-empty py-5">No announcements yet.</div>
+    <% } %>
+  </div>
+</div>

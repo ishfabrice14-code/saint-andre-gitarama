@@ -1,0 +1,67 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+<div class="main-area">
+  <header class="topbar"><div class="topbar-left"><button class="topbar-toggle" id="sidebarToggle" type="button"><i class="bi bi-list"></i> Menu</button><h2 class="topbar-title">Teacher Profile</h2></div><div class="topbar-right d-flex align-items-center gap-3"><%- include('../partials/topbar-profile') %></div></header>
+  <main class="content">
+    <% if (flash) { %><div class="alert alert-success flash-alert" data-auto-dismiss><%= flash.message %></div><% } %>
+    <div class="page-heading">
+      <div><h1><%= teacher.first_name %> <%= teacher.last_name %></h1><p><%= teacher.employee_no %> &middot; <%= teacher.specialization || ' educator' %></p></div>
+      <div class="d-flex gap-2">
+        <a href="/teachers" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> All Teachers</a>
+        <% if (['admin','head_teacher'].includes(currentUser.role)) { %>
+          <a href="/teachers/<%= teacher.id %>/edit" class="btn btn-navy"><i class="bi bi-pencil me-1"></i> Edit</a>
+          <form method="POST" action="/teachers/<%= teacher.id %>/delete" onsubmit="return confirm('Delete this teacher?')">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+        <% } %>
+      </div>
+    </div>
+    <div class="row g-3">
+      <div class="col-lg-4">
+        <div class="card"><div class="card-body text-center">
+          <% if (teacher.photo) { %><img src="/uploads/<%= teacher.photo %>" class="rounded mb-3" style="width:140px;height:140px;object-fit:cover"><% } else { %><div class="mx-auto mb-3 rounded d-grid place-items-center" style="width:140px;height:140px;background:var(--gold-100);color:var(--gold-600);font-size:44px;font-weight:800"><%= teacher.first_name[0] %><%= teacher.last_name[0] %></div><% } %>
+          <h5 class="fw-bold" style="color:var(--navy-900)"><%= teacher.first_name %> <%= teacher.last_name %></h5>
+          <span class="badge-status badge-<%= teacher.status.toLowerCase() %>"><%= teacher.status %></span>
+          <hr>
+          <div class="text-start small">
+            <div class="mb-2"><strong>Employee No:</strong> <%= teacher.employee_no %></div>
+            <div class="mb-2"><strong>Gender:</strong> <%= teacher.gender %></div>
+            <div class="mb-2"><strong>Qualification:</strong> <%= teacher.qualification || '—' %></div>
+            <div class="mb-2"><strong>Specialization:</strong> <%= teacher.specialization || '—' %></div>
+            <div class="mb-2"><strong>Hire Date:</strong> <%= formatDate(teacher.hire_date) %></div>
+            <div class="mb-2"><strong>Phone:</strong> <%= teacher.phone || '—' %></div>
+            <div class="mb-2"><strong>Email:</strong> <%= teacher.email || '—' %></div>
+            <% if (teacher.account_username) { %><div class="mb-2"><strong>Portal Account:</strong> <%= teacher.account_username %></div><% } %>
+          </div>
+          <% if (['admin','head_teacher'].includes(currentUser.role)) { %>
+          <form method="POST" action="/teachers/<%= teacher.id %>/status" class="mt-3">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <select name="status" class="form-select form-select-sm mb-2"><option value="Active" <%= teacher.status === 'Active' ? 'selected' : '' %>>Active</option><option value="Inactive" <%= teacher.status === 'Inactive' ? 'selected' : '' %>>Inactive</option></select>
+            <button type="submit" class="btn btn-sm btn-outline-primary w-100">Update Status</button>
+          </form>
+          <% } %>
+        </div></div>
+      </div>
+      <div class="col-lg-8">
+        <div class="card mb-3">
+          <div class="card-header card-title-accent"><i class="bi bi-book"></i> Assigned Subjects</div>
+          <div class="table-responsive"><table class="table table-sm mb-0">
+            <thead><tr><th>Year</th><th>Class</th><th>Subject</th></tr></thead>
+            <tbody><% if (assignments.subjects.length) { assignments.subjects.forEach(a => { %>
+              <tr><td><%= a.year_name %></td><td><%= a.class_name %> <%= a.section %></td><td><strong><%= a.subject_name %></strong> <small class="text-muted">(<%= a.code %>)</small></td></tr>
+            <% }); } else { %><tr><td colspan="3" class="text-center text-muted py-3">No subject assignments yet.</td></tr><% } %></tbody>
+          </table></div>
+        </div>
+        <div class="card">
+          <div class="card-header card-title-accent"><i class="bi bi-person-badge"></i> Homeroom Classes</div>
+          <div class="table-responsive"><table class="table table-sm mb-0">
+            <thead><tr><th>Year</th><th>Class</th></tr></thead>
+            <tbody><% if (assignments.homerooms.length) { assignments.homerooms.forEach(h => { %>
+              <tr><td><%= h.year_name %></td><td><strong><%= h.name %> <%= h.section %></strong></td></tr>
+            <% }); } else { %><tr><td colspan="2" class="text-center text-muted py-3">No homeroom assignment.</td></tr><% } %></tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<%- include('../partials/footer') %>

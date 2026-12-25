@@ -1,0 +1,192 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1>Transport &amp; GPS Tracking</h1><p>School location, authorized bus tracking, routes, ETA and parent consent</p></div>
+  <% if (staff) { %><button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#busModal"><i class="bi bi-plus-lg me-1"></i> Register Bus</button><% } %>
+</div>
+
+<% if (!mapsEnabled || !googleMapsKey) { %>
+  <div class="alert alert-light border border-warning-subtle small">
+    <i class="bi bi-geo-alt text-warning me-2"></i>Interactive map is not configured. Set <code>GOOGLE_MAPS_API_KEY</code> in <code>.env</code> to enable the live map; bus location, ETA and last-update records below remain fully functional.
+  </div>
+<% } %>
+
+<div class="alert alert-light border small mb-4">
+  <i class="bi bi-shield-lock text-primary me-2"></i><strong>Privacy &amp; consent:</strong> Only authorized bus GPS positions are shown, and only to parents who have explicitly granted consent. Individual student live GPS is never published. School location: <strong><%= school.name %></strong> (<%= school.lat %>, <%= school.lng %>).
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header card-title-accent d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-map me-1"></i> Live Map</span>
+        <small class="text-muted" id="mapStatus"><%= mapsEnabled && googleMapsKey ? 'Loading Google Maps…' : 'Map key not configured' %></small>
+      </div>
+      <div id="sagMap" style="height:380px;background:#F1F5F9;display:grid;place-items:center;color:var(--muted)" class="small">
+        <% if (!mapsEnabled || !googleMapsKey) { %>Google Maps key not configured — GPS data is still recorded and displayed below.<% } else { %>Loading map…<% } %>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-bus-front me-1"></i> Authorized Buses (<%= buses.length %>)</div>
+      <div class="card-body p-0"><div class="list-group list-group-flush">
+        <% buses.forEach(b => { %>
+          <div class="list-group-item p-3">
+            <div class="d-flex justify-content-between align-items-center">
+              <strong style="color:var(--navy-900)"><%= b.route_name %></strong>
+              <span class="badge text-bg-dark"><%= b.plate_number %></span>
+            </div>
+            <div class="small text-muted mt-1">Driver: <%= b.driver_name || '—' %> <%= b.driver_phone || '' %> &middot; Capacity: <%= b.capacity %></div>
+            <div class="small mt-2">
+              GPS: <strong><%= b.latitude != null ? Number(b.latitude).toFixed(5) + ', ' + Number(b.longitude).toFixed(5) : 'No update yet' %></strong>
+              <% if (b.speed != null) { %> &middot; <%= Number(b.speed).toFixed(0) %> km/h<% } %>
+            </div>
+            <div class="small text-muted">Last update: <%= b.last_updated ? new Date(b.last_updated).toLocaleString('en-GB') : '—' %></div>
+            <div class="small">ETA: <strong><%= b.estimated_arrival ? new Date(b.estimated_arrival).toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit'}) : 'Not scheduled' %></strong></div>
+            <div class="d-flex gap-2 mt-2">
+              <button class="btn btn-sm btn-outline-primary track-btn" data-id="<%= b.id %>" data-plate="<%= b.plate_number %>" data-route="<%= b.route_name %>" data-lat="<%= b.latitude || '' %>" data-lng="<%= b.longitude || '' %>"><i class="bi bi-geo-alt me-1"></i> Track</button>
+              <% if (staff) { %>
+                <button class="btn btn-sm btn-outline-secondary gps-btn" data-id="<%= b.id %>"><i class="bi bi-broadcast me-1"></i> Update GPS</button>
+                <button class="btn btn-sm btn-outline-warning event-btn" data-id="<%= b.id %>"><i class="bi bi-clock me-1"></i> Log Event</button>
+              <% } %>
+            </div>
+          </div>
+        <% }); %>
+        <% if (!buses.length) { %><div class="list-group-item text-center text-muted py-4">No buses authorized for your account.</div><% } %>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<% if (staff) { %>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card"><div class="card-header card-title-accent"><i class="bi bi-clock-history me-1"></i> Transport Event Log</div>
+    <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Time</th><th>Bus</th><th>Event</th><th>Location</th><th>ETA</th><th>Note</th></tr></thead>
+    <tbody><% events.forEach(e => { %><tr>
+      <td class="small"><%= new Date(e.created_at).toLocaleString('en-GB') %></td>
+      <td><strong><%= e.plate_number %></strong><br><small class="text-muted"><%= e.route_name %></small></td>
+      <td><span class="badge <%= e.event_type === 'arrival' ? 'text-bg-success' : e.event_type === 'delay' ? 'text-bg-warning' : 'text-bg-primary' %>"><%= e.event_type %></span></td>
+      <td><%= e.location || '—' %></td>
+      <td><%= e.estimated_arrival ? new Date(e.estimated_arrival).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) : '—' %></td>
+      <td class="small"><%= e.note || '—' %></td>
+    </tr><% }); %>
+    <% if (!events.length) { %><tr><td colspan="6" class="text-center text-muted py-3">No transport events logged.</td></tr><% } %>
+    </tbody></table></div>
+  </div></div>
+  <div class="col-lg-5"><div class="card"><div class="card-header card-title-accent"><i class="bi bi-person-check me-1"></i> Parent GPS Consent</div>
+    <div class="card-body"><p class="small text-muted">Grant bus tracking access only after verifying parental consent.</p>
+      <form method="POST" action="/transport/access/grant" class="row g-2">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="col-6"><select name="bus_id" class="form-select form-select-sm" required><% buses.forEach(b => { %><option value="<%= b.id %>"><%= b.plate_number %></option><% }); %></select></div>
+        <div class="col-6"><select name="parent_user_id" class="form-select form-select-sm" required><% for (const u of (typeof allParents !== 'undefined' ? allParents : [])) { %><option value="<%= u.id %>"><%= u.full_name %></option><% } %></select></div>
+        <div class="col-12"><button class="btn btn-sm btn-navy w-100">Grant Verified Access</button></div>
+      </form>
+    </div>
+  </div></div>
+</div>
+<% } %>
+
+<% if (currentUser.role === 'parent') { %>
+  <div class="card mt-3"><div class="card-header card-title-accent"><i class="bi bi-shield-check me-1"></i> Transport GPS Consent</div>
+    <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div class="small">You control whether bus location updates are shared with your account. Student personal GPS is never collected or shared.</div>
+      <form method="POST" action="/parent/consent"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-sm btn-outline-primary" name="consent_transport" value="1"><i class="bi bi-check2 me-1"></i> I Consent</button>
+        <button class="btn btn-sm btn-outline-danger" name="consent_transport" value="0">Withdraw</button>
+      </form>
+    </div>
+  </div>
+<% } %>
+
+<% if (staff) { %>
+<div class="modal fade" id="busModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <form method="POST" action="/transport/buses"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="modal-header"><h5 class="modal-title">Register Bus</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-6"><label class="form-label">Plate Number *</label><input name="plate_number" class="form-control" required></div>
+      <div class="col-6"><label class="form-label">Capacity</label><input type="number" name="capacity" class="form-control" value="40"></div>
+      <div class="col-12"><label class="form-label">Route Name *</label><input name="route_name" class="form-control" required></div>
+      <div class="col-6"><label class="form-label">Driver Name</label><input name="driver_name" class="form-control"></div>
+      <div class="col-6"><label class="form-label">Driver Phone</label><input name="driver_phone" class="form-control"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-gold" type="submit">Register</button></div>
+  </form>
+</div></div></div>
+
+<div class="modal fade" id="gpsModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <form method="POST" id="gpsForm"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="modal-header"><h5 class="modal-title">Authorized GPS Update</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-6"><label class="form-label">Latitude *</label><input type="number" step="any" name="latitude" class="form-control" required></div>
+      <div class="col-6"><label class="form-label">Longitude *</label><input type="number" step="any" name="longitude" class="form-control" required></div>
+      <div class="col-6"><label class="form-label">Speed (km/h)</label><input type="number" step="0.1" name="speed" class="form-control"></div>
+      <div class="col-6"><label class="form-label">Heading (deg)</label><input type="number" step="0.1" name="heading" class="form-control"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-gold" type="submit">Save Location</button></div>
+  </form>
+</div></div></div>
+
+<div class="modal fade" id="eventModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <form method="POST" id="eventForm"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="modal-header"><h5 class="modal-title">Log Transport Event</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-6"><label class="form-label">Event *</label><select name="event_type" class="form-select"><option value="departure">Departure</option><option value="arrival">Arrival</option><option value="delay">Delay</option><option value="route_update">Route Update</option></select></div>
+      <div class="col-6"><label class="form-label">Location</label><input name="location" class="form-control"></div>
+      <div class="col-6"><label class="form-label">Estimated Arrival</label><input type="datetime-local" name="estimated_arrival" class="form-control"></div>
+      <div class="col-6"><label class="form-label">Note</label><input name="note" class="form-control"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-gold" type="submit">Log &amp; Notify Parents</button></div>
+  </form>
+</div></div></div>
+<% } %>
+
+<script>
+const SAG_BUSSES = <%- JSON.stringify(buses.map(b => ({ id: b.id, plate: b.plate_number, route: b.route_name, lat: b.latitude, lng: b.longitude }))) %>;
+let sagMap = null, sagMarkers = {};
+function initSagMaps() {
+  if (!sagMap && document.getElementById('sagMap')) {
+    sagMap = new google.maps.Map(document.getElementById('sagMap'), {
+      center: { lat: <%= school.lat %>, lng: <%= school.lng %> }, zoom: 13,
+      styles: [{ featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] }]
+    });
+    new google.maps.Marker({ position: { lat: <%= school.lat %>, lng: <%= school.lng %> }, map: sagMap, title: '<%= school.name %>', icon: { url: '<%= schoolLogoSrc %>', scaledSize: new google.maps.Size(38, 38) } });
+    sagMarkers.school = new google.maps.InfoWindow({ content: '<strong>SAINT ANDRÉ GITARAMA</strong><br>School Campus' });
+    sagMarkers.school.open({ anchor: new google.maps.Marker({ position: { lat: <%= school.lat %>, lng: <%= school.lng %> }, map: sagMap, visible: false }) });
+    SAG_BUSSES.forEach(renderBusMarker);
+    document.getElementById('mapStatus').textContent = 'Live map ready';
+  }
+}
+function renderBusMarker(b) {
+  if (!sagMap || b.lat == null || b.lng == null) return;
+  const key = 'bus' + b.id;
+  if (sagMarkers[key]) { sagMarkers[key].setPosition({ lat: Number(b.lat), lng: Number(b.lng) }); return; }
+  sagMarkers[key] = new google.maps.Marker({
+    position: { lat: Number(b.lat), lng: Number(b.lng) }, map: sagMap, title: b.plate,
+    label: { text: 'BUS', color: '#fff', fontSize: '9px', fontWeight: 'bold' },
+    icon: { path: google.maps.SymbolPath.CIRCLE, scale: 16, fillColor: '#0B1F3A', fillOpacity: 1, strokeColor: '#C9A227', strokeWeight: 3 }
+  });
+  const info = new google.maps.InfoWindow({ content: '<strong>' + b.plate + '</strong><br>' + b.route });
+  sagMarkers[key].addListener('click', () => info.open({ anchor: sagMarkers[key] }));
+}
+document.querySelectorAll('.track-btn').forEach(btn => btn.addEventListener('click', async () => {
+  try {
+    const data = await window.SAG.api('/api/transport/buses/' + btn.dataset.id + '/locations');
+    if (data.bus?.latitude != null) {
+      const pos = { lat: Number(data.bus.latitude), lng: Number(data.bus.longitude) };
+      renderBusMarker({ id: btn.dataset.id, lat: pos.lat, lng: pos.lng, plate: btn.dataset.plate, route: btn.dataset.route });
+      if (sagMap) sagMap.panTo(pos);
+    }
+    window.showToast('Bus Tracking', btn.dataset.route + ' (' + btn.dataset.plate + ') — last update: ' + (data.bus?.last_updated ? new Date(data.bus.last_updated).toLocaleString('en-GB') : 'none'), null);
+  } catch (e) { window.showToast('Tracking', e.message, null); }
+}));
+document.querySelectorAll('.gps-btn').forEach(btn => btn.addEventListener('click', () => {
+  document.getElementById('gpsForm').action = '/transport/buses/' + btn.dataset.id + '/location';
+  new bootstrap.Modal(document.getElementById('gpsModal')).show();
+}));
+document.querySelectorAll('.event-btn').forEach(btn => btn.addEventListener('click', () => {
+  document.getElementById('eventForm').action = '/transport/buses/' + btn.dataset.id + '/events';
+  new bootstrap.Modal(document.getElementById('eventModal')).show();
+}));
+if (typeof google !== 'undefined' && google.maps) initSagMaps();
+</script>
+<%- include('../partials/layout-end') %>

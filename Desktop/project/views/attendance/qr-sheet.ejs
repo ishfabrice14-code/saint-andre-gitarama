@@ -1,0 +1,27 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1>QR Attendance Codes</h1><p>Authorized staff-generated one-time QR passes for student check-in / check-out</p></div>
+  <a href="/attendance" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+</div>
+<div class="card mb-3"><div class="card-body py-3">
+  <form method="GET" action="/attendance/qr-sheet" class="row g-2 align-items-end">
+    <div class="col-md-4"><label class="form-label">Class</label>
+      <select name="class_id" class="form-select"><option value="">All Active Students</option>
+        <% classes.forEach(c => { %><option value="<%= c.id %>" <%= String(classId) === String(c.id) ? 'selected' : '' %>><%= c.name %> <%= c.section %></option><% }); %>
+      </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-navy w-100">Generate QR</button></div>
+    <div class="col-md-6 small text-muted">Each QR code contains a signed hash valid for 24 hours and is invalidated immediately after one scan. Paste the scanned payload into the Gate Check-In form to record arrival or departure.</div>
+  </form>
+</div></div>
+<div class="row g-3">
+  <% sheet.forEach(s => { %>
+    <div class="col-6 col-md-4 col-lg-3"><div class="card text-center p-3">
+      <img src="<%= s.png %>" alt="QR for <%= s.student_no %>" style="width:150px;height:150px">
+      <div class="mt-2 fw-bold small" style="color:var(--navy-900)"><%= s.first_name %> <%= s.last_name %></div>
+      <div class="small text-muted"><%= s.student_no %></div>
+    </div></div>
+  <% }); %>
+  <% if (!sheet.length) { %><div class="col-12"><div class="card"><div class="card-body text-center text-muted py-4">No active students found for this class.</div></div></div><% } %>
+</div>
+<%- include('../partials/layout-end') %>

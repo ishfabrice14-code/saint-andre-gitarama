@@ -1,0 +1,103 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1>Parents Directory</h1><p>Parent accounts, contact details and linked students &middot; <%= paging.total %> total</p></div>
+  <% if (['super_admin','school_admin','admin','head_teacher'].includes(currentUser.role)) { %>
+    <button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#createParentModal"><i class="bi bi-person-plus me-1"></i> New Parent Account</button>
+  <% } %>
+</div>
+
+<div class="card mb-3"><div class="card-body py-3">
+  <form method="GET" action="/parents" class="row g-2 align-items-end">
+    <div class="col-md-8"><label class="form-label">Search</label><input name="search" class="form-control" placeholder="Parent name, username, email or WhatsApp..." value="<%= search %>"></div>
+    <div class="col-md-4 d-flex gap-2"><button class="btn btn-navy flex-grow-1" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button><a href="/parents" class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i></a></div>
+  </form>
+</div></div>
+
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Parent</th><th>Contact</th><th>Linked Students</th><th>Transport Consent</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>
+    <% rows.forEach(p => { %>
+      <tr>
+        <td><div class="fw-bold" style="color:var(--navy-900)"><%= p.full_name %></div><div class="small text-muted">@<%= p.username %> &middot; <%= p.occupation || '—' %></div></td>
+        <td class="small"><%= p.phone || p.whatsapp_phone || '—' %><div class="text-muted"><%= p.email %></div></td>
+        <td>
+          <% if (p.children.length) { %>
+            <div class="d-flex flex-column gap-1">
+              <% p.children.forEach(ch => { %>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="badge text-bg-light"><%= ch.student_no %></span>
+                  <span class="small"><%= ch.name %> <span class="text-muted">(<%= ch.class_name || '' %> <%= ch.section || '' %>)</span></span>
+                  <% if (['super_admin','school_admin','admin','head_teacher'].includes(currentUser.role)) { %>
+                    <form method="POST" action="/parents/<%= p.id %>/unlink/<%= ch.id %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-sm btn-link text-danger p-0" title="Unlink student"><i class="bi bi-x-circle"></i></button></form>
+                  <% } %>
+                </div>
+              <% }); %>
+            </div>
+          <% } else { %><span class="text-muted small">No linked students</span><% } %>
+        </td>
+        <td><span class="badge-status badge-<%= p.consent_transport ? 'active' : 'inactive' %>"><%= p.consent_transport ? 'Granted' : 'Not granted' %></span></td>
+        <td><span class="badge-status badge-<%= p.is_active ? 'active' : 'inactive' %>"><%= p.is_active ? 'Active' : 'Inactive' %></span></td>
+        <td class="text-end">
+          <% if (['super_admin','school_admin','admin','head_teacher'].includes(currentUser.role)) { %>
+            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#linkModal" data-parent-id="<%= p.id %>" data-parent-name="<%= p.full_name %>"><i class="bi bi-link-45deg me-1"></i> Link Student</button>
+          <% } %>
+        </td>
+      </tr>
+    <% }); %>
+    <% if (!rows.length) { %><tr><td colspan="6" class="text-center text-muted py-4">No parent accounts found.</td></tr><% } %>
+  </tbody>
+</table></div></div>
+
+<% if (paging.totalPages > 1) { %>
+  <nav class="mt-3"><ul class="pagination pagination-sm justify-content-center">
+    <% for (let p = 1; p <= paging.totalPages; p++) { %>
+      <li class="page-item <%= p === paging.current ? 'active' : '' %>"><a class="page-link" href="/parents?page=<%= p %>&search=<%= encodeURIComponent(search) %>"><%= p %></a></li>
+    <% } %>
+  </ul></nav>
+<% } %>
+
+<% if (['super_admin','school_admin','admin','head_teacher'].includes(currentUser.role)) { %>
+<!-- Link student to parent -->
+<div class="modal fade" id="linkModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <form method="POST" action="/parents/link">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="parent_user_id" id="linkParentId">
+    <div class="modal-header"><h5 class="modal-title">Link Student to <span id="linkParentName"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-12"><label class="form-label">Student *</label>
+        <select name="student_id" class="form-select" required><option value="">Select student...</option>
+          <% students.forEach(s => { %><option value="<%= s.id %>"><%= s.student_no %> — <%= s.first_name %> <%= s.last_name %><%= s.linked_parent ? ' (' + s.linked_parent + ')' : '' %></option><% }); %>
+        </select>
+      </div>
+      <div class="col-12"><label class="form-label">Relationship</label><input name="relationship" class="form-control" value="Parent"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-gold" type="submit">Link Student</button></div>
+  </form>
+</div></div></div>
+
+<!-- Create parent account -->
+<div class="modal fade" id="createParentModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <form method="POST" action="/users">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="role" value="parent">
+    <div class="modal-header"><h5 class="modal-title">Create Parent Account</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-12"><label class="form-label">Full Name *</label><input name="full_name" class="form-control" required></div>
+      <div class="col-md-6"><label class="form-label">Username *</label><input name="username" class="form-control" required></div>
+      <div class="col-md-6"><label class="form-label">Phone</label><input name="phone" class="form-control"></div>
+      <div class="col-12"><label class="form-label">Email *</label><input name="email" type="email" class="form-control" required></div>
+      <div class="col-12"><label class="form-label">Password *</label><input name="password" type="password" class="form-control" minlength="8" required><div class="form-text">Minimum 8 characters.</div></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-gold" type="submit">Create Account</button></div>
+  </form>
+</div></div></div>
+
+<script>
+document.getElementById('linkModal')?.addEventListener('show.bs.modal', (e) => {
+  const btn = e.relatedTarget;
+  document.getElementById('linkParentId').value = btn.dataset.parentId;
+  document.getElementById('linkParentName').textContent = btn.dataset.parentName;
+});
+</script>
+<% } %>
+<%- include('../partials/layout-end') %>

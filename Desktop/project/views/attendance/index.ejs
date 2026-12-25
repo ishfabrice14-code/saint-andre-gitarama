@@ -1,0 +1,115 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1>Attendance &amp; School Gate</h1><p>Daily register, exact arrival/departure times and automatic parent notifications</p></div>
+  <div class="d-flex gap-2">
+    <a href="/attendance/history" class="btn btn-outline-secondary"><i class="bi bi-clock-history me-1"></i> Gate Log</a>
+    <a href="/attendance/qr-sheet" class="btn btn-outline-primary"><i class="bi bi-qr-code me-1"></i> QR Codes</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="stat-icon bg-success-subtle text-success"><i class="bi bi-person-check"></i></div><div><div class="stat-label">Arrivals Logged</div><div class="stat-value"><%= summary.arrivals %></div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-box-arrow-right"></i></div><div><div class="stat-label">Departures Logged</div><div class="stat-value"><%= summary.departures %></div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="stat-icon bg-warning-subtle text-warning"><i class="bi bi-exclamation-triangle"></i></div><div><div class="stat-label">Absent</div><div class="stat-value"><%= summary.Absent %></div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card"><div class="stat-icon bg-info-subtle text-info"><i class="bi bi-clipboard-check"></i></div><div><div class="stat-label">Register Marked</div><div class="stat-value"><%= summary.Marked %></div></div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header card-title-accent"><i class="bi bi-qr-code-scan me-1"></i> Gate Check-In / Check-Out</div>
+      <div class="card-body">
+        <form id="gateForm" class="row g-2 align-items-end">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="col-md-3"><label class="form-label">Event</label>
+            <select name="event_type" class="form-select" required><option value="arrival">Arrival (Check-In)</option><option value="departure">Departure (Check-Out)</option></select>
+          </div>
+          <div class="col-md-3"><label class="form-label">Method</label>
+            <select name="method" class="form-select"><option value="staff">Authorized Staff</option><option value="gate">Gate Officer</option><option value="qr">QR Code</option></select>
+          </div>
+          <div class="col-md-4"><label class="form-label">Student ID No. / QR Payload</label><input name="student_no" id="gateInput" class="form-control" placeholder="SAG-2026-0001 or QR JSON" required></div>
+          <div class="col-md-2"><button class="btn btn-gold w-100" type="submit"><i class="bi bi-check2 me-1"></i> Record</button></div>
+          <div class="col-12"><small class="text-muted">Recording an arrival or departure immediately saves the exact time and sends an automatic notification to the parent. Duplicate records for the same day are blocked.</small></div>
+        </form>
+        <div id="gateResult" class="mt-2"></div>
+      </div>
+    </div>
+
+    <div class="card"><div class="card-header card-title-accent d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <span><i class="bi bi-calendar2-check me-1"></i> Daily Register</span>
+      <form method="GET" action="/attendance" class="d-flex gap-2 align-items-center">
+        <input type="date" name="date" class="form-control form-control-sm" value="<%= filters.date %>">
+        <select name="class_id" class="form-select form-select-sm"><option value="">All Classes</option><% classes.forEach(c => { %><option value="<%= c.id %>" <%= String(filters.class_id) === String(c.id) ? 'selected' : '' %>><%= c.name %> <%= c.section %></option><% }); %></select>
+        <button class="btn btn-sm btn-navy">View</button>
+      </form>
+    </div>
+      <form method="POST" action="/attendance/register">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="date" value="<%= filters.date %>">
+        <input type="hidden" name="class_id" value="<%= filters.class_id %>">
+        <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+          <thead><tr><th>Student</th><th>Class</th><th>Arrival</th><th>Departure</th><th>Status</th><th>Remark</th></tr></thead>
+          <tbody>
+            <% rows.forEach(r => { %>
+              <tr>
+                <td><a href="/students/<%= r.student_id %>" class="fw-bold" style="color:var(--navy-900)"><%= r.first_name %> <%= r.last_name %></a><br><small class="text-muted"><%= r.student_no %></small></td>
+                <td><%= r.class_name ? r.class_name + ' ' + r.section : '—' %></td>
+                <td><%= r.arrival_time ? new Date(r.arrival_time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) : '—' %></td>
+                <td><%= r.departure_time ? new Date(r.departure_time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) : '—' %></td>
+                <td><select name="status[<%= r.student_id %>]" class="form-select form-select-sm">
+                  <% ['Present','Absent','Late','Excused'].forEach(st => { %><option value="<%= st %>" <%= r.status === st ? 'selected' : '' %>><%= st %></option><% }); %>
+                </select></td>
+                <td><input name="remark[<%= r.student_id %>]" class="form-control form-control-sm" value="<%= r.remark || '' %>" placeholder="Optional"></td>
+              </tr>
+            <% }); %>
+            <% if (!rows.length) { %><tr><td colspan="6" class="text-center text-muted py-4">No active students found.</td></tr><% } %>
+          </tbody>
+        </table></div>
+        <div class="card-body text-end"><button class="btn btn-navy" type="submit"><i class="bi bi-save me-1"></i> Save Attendance Register</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header card-title-accent"><i class="bi bi-bell me-1"></i> Notification Workflow</div>
+      <div class="card-body small">
+        <ol class="mb-0 ps-3" style="line-height:1.9">
+          <li>Teacher or authorized officer records arrival / departure.</li>
+          <li>Exact date &amp; time saved in <code>attendance_events</code>.</li>
+          <li>System sends an instant in-app, Socket.IO &amp; FCM notification to each linked parent.</li>
+          <li>Duplicate same-day arrivals or departures are automatically prevented.</li>
+        </ol>
+        <hr>
+        <h6 class="fw-bold">Today's Summary</h6>
+        <div class="d-flex justify-content-between"><span>Present</span><strong class="text-success"><%= summary.Present %></strong></div>
+        <div class="d-flex justify-content-between"><span>Late</span><strong class="text-warning"><%= summary.Late %></strong></div>
+        <div class="d-flex justify-content-between"><span>Absent</span><strong class="text-danger"><%= summary.Absent %></strong></div>
+        <div class="d-flex justify-content-between"><span>Excused</span><strong class="text-info"><%= summary.Excused %></strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('gateForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const fd = new FormData(form);
+  const payload = Object.fromEntries(fd.entries());
+  const input = form.querySelector('#gateInput');
+  if (payload.qr_payload || String(payload.student_no || '').trim().startsWith('{')) {
+    payload.qr_payload = payload.student_no;
+    delete payload.student_no;
+  }
+  const out = document.getElementById('gateResult');
+  try {
+    const res = await SAG.api('/api/attendance/gate', { method: 'POST', body: payload });
+    out.innerHTML = '<div class="alert alert-' + (res.duplicate ? 'warning' : 'success') + ' py-2 mb-0">' + res.message + '</div>';
+    input.value = '';
+    setTimeout(() => location.reload(), 1800);
+  } catch (err) {
+    out.innerHTML = '<div class="alert alert-danger py-2 mb-0">' + err.message + '</div>';
+  }
+});
+</script>
+<%- include('../partials/layout-end') %>

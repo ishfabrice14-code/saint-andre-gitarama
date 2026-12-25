@@ -1,0 +1,91 @@
+<%
+  const d = transport;
+  const s = d.stats;
+%>
+
+<div class="row g-3 mb-4">
+  <%- include('_kpi', { kpi: { label: 'Active Buses', value: s.activeBuses, tone: 'navy', icon: 'bi-bus-front',
+    foot: `${s.totalBuses} registered in fleet` } }) %>
+  <%- include('_kpi', { kpi: { label: 'Total Capacity', value: s.capacity, tone: 'gold', icon: 'bi-people',
+    foot: 'Seats across active buses' } }) %>
+  <%- include('_kpi', { kpi: { label: 'Arrivals Logged', value: s.arrivals, tone: 'green', icon: 'bi-box-arrow-in-right',
+    foot: `${s.gateToday} gate events today` } }) %>
+  <%- include('_kpi', { kpi: { label: 'Departures Logged', value: s.departures, tone: 'blue', icon: 'bi-box-arrow-right',
+    foot: `${s.transportEvents} route events · ${s.delays} delays` } }) %>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="card-title-accent"><i class="bi bi-bus-front"></i> Bus Fleet</span>
+        <a href="/transport" class="dash-link">Transport &amp; Maps <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead><tr><th>Plate Number</th><th>Route</th><th>Driver</th><th class="text-center">Capacity</th><th class="text-center">Parent Access</th><th>Status</th></tr></thead>
+          <tbody>
+            <% if (d.buses.length) { d.buses.forEach(b => { %>
+              <tr>
+                <td><strong><%= b.plate_number %></strong></td>
+                <td><%= b.route_name %></td>
+                <td><%= b.driver_name || '—' %></td>
+                <td class="text-center"><%= b.capacity %></td>
+                <td class="text-center"><%= b.parent_grants %></td>
+                <td><span class="badge-status badge-<%= b.is_active ? 'active' : 'inactive' %>"><%= b.is_active ? 'Active' : 'Inactive' %></span></td>
+              </tr>
+            <% }); } else { %>
+              <tr><td colspan="6" class="dash-empty">No buses registered yet.</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-pie-chart"></i> Gate Activity</div>
+      <div class="card-body dash-chart"><canvas id="gateChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header card-title-accent"><i class="bi bi-clock-history"></i> Recent Gate Events</div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead><tr><th></th><th>Student</th><th>Event</th><th>Date</th><th>Method</th><th>Note</th></tr></thead>
+          <tbody>
+            <% if (d.recentGate.length) { d.recentGate.forEach(e => { %>
+              <tr>
+                <td><%- include('_avatar', { photo: e.photo, name: e.student_name, size: 'sm' }) %></td>
+                <td><strong><%= e.student_name %></strong> <small class="text-muted">(<%= e.student_no %>)</small></td>
+                <td><span class="badge-status badge-<%= e.event_type === 'arrival' ? 'active' : 'excused' %> text-capitalize"><%= e.event_type %></span></td>
+                <td><%= formatDate(e.event_date) %></td>
+                <td class="text-capitalize"><%= e.method %></td>
+                <td><%= e.note || '—' %></td>
+              </tr>
+            <% }); } else { %>
+              <tr><td colspan="6" class="dash-empty">No gate events logged yet.</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><span class="card-title-accent"><i class="bi bi-lightning"></i> Quick Actions</span></div>
+      <div class="card-body">
+        <div class="row g-2">
+          <div class="col-6"><a href="/transport" class="dash-action"><i class="bi bi-bus-front"></i><span>Register Bus</span></a></div>
+          <div class="col-6"><a href="/attendance#gateForm" class="dash-action"><i class="bi bi-door-open"></i><span>Gate Scanner</span></a></div>
+          <div class="col-6"><a href="/attendance" class="dash-action"><i class="bi bi-calendar2-check"></i><span>Attendance</span></a></div>
+          <div class="col-6"><a href="/messages" class="dash-action"><i class="bi bi-chat-left-text"></i><span>Messages</span></a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

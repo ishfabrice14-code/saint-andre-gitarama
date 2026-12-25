@@ -1,0 +1,79 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1>Parent Portal</h1><p>Everything about your children — attendance, results, reports, fees and school communication</p></div>
+  <% if (children.length > 1) { %>
+    <form method="GET" action="/parent"><select name="student_id" class="form-select" onchange="this.form.submit()">
+      <% children.forEach(c => { %><option value="<%= c.id %>" <%= String(child && child.id) === String(c.id) ? 'selected' : '' %>><%= c.first_name %> <%= c.last_name %> (<%= c.student_no %>)</option><% }); %>
+    </select></form>
+  <% } %>
+</div>
+
+<% if (!child) { %>
+  <div class="card"><div class="card-body text-center text-muted py-5">No students are linked to your parent account yet. Please contact the school administrator.</div></div>
+<% } else { %>
+  <!-- Child selector / profile cards -->
+  <div class="row g-3 mb-4">
+    <% children.forEach(c => { %>
+      <div class="col-md-4"><a href="/parent/child/<%= c.id %>" class="text-decoration-none">
+        <div class="stat-card h-100 <%= String(child.id) === String(c.id) ? 'border-warning' : '' %>">
+          <% if (c.photo) { %><img src="/uploads/<%= c.photo %>" alt="<%= c.first_name %> <%= c.last_name %>" class="dash-photo">
+          <% } else { %><div class="stat-icon navy"><i class="bi bi-person-badge"></i></div><% } %>
+          <div><div class="stat-label"><%= c.student_no %></div>
+            <div class="fw-bold" style="color:var(--navy-900)"><%= c.first_name %> <%= c.last_name %></div>
+            <div class="stat-foot">View full profile &rarr;</div>
+          </div>
+        </div>
+      </a></div>
+    <% }); %>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="stat-card py-3"><div class="stat-icon green"><i class="bi bi-calendar2-check"></i></div><div><div class="stat-label">Attendance</div><div class="stat-value"><%= attendance.attendance.length ? Math.round((attendance.attendance.filter(a => a.status === 'Present' || a.status === 'Late').length / attendance.attendance.length) * 100) : 100 %>%</div><div class="stat-foot"><%= attendance.attendance.length %> days recorded</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card py-3"><div class="stat-icon navy"><i class="bi bi-bar-chart-line"></i></div><div><div class="stat-label">Latest Average</div><div class="stat-value"><%= results.length ? results[0].percentage.toFixed(1) + '%' : '—' %></div><div class="stat-foot"><%= results.length ? results[0].exam_name + ' · Grade ' + results[0].grade : 'No published results' %></div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card py-3"><div class="stat-icon gold"><i class="bi bi-filetype-pdf"></i></div><div><div class="stat-label">Report Cards</div><div class="stat-value"><%= cards.filter(c => c.published_at).length %></div><div class="stat-foot">Published &amp; downloadable</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card py-3"><div class="stat-icon red"><i class="bi bi-cash-coin"></i></div><div><div class="stat-label">Fee Balance</div><div class="stat-value" style="font-size:20px"><%= formatMoney(finance.balance) %></div><div class="stat-foot">Across <%= invoices.length %> invoice(s)</div></div></div></div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-7"><div class="card h-100"><div class="card-header card-title-accent"><i class="bi bi-graph-up me-1"></i> Academic Progress (<%= child.first_name %>)</div><div class="card-body" style="height:260px"><canvas id="progressChart"></canvas></div></div></div>
+    <div class="col-lg-5"><div class="card h-100"><div class="card-header card-title-accent d-flex justify-content-between align-items-center"><span><i class="bi bi-clock-history me-1"></i> Arrival &amp; Departure</span><a href="/attendance/my?student_id=<%= child.id %>" class="small">Full log &rarr;</a></div>
+      <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Date</th><th>Event</th><th>Time</th></tr></thead><tbody>
+        <% attendance.events.slice(0, 12).forEach(e => { %><tr><td><%= formatDate(e.event_date) %></td><td><span class="badge <%= e.event_type === 'arrival' ? 'text-bg-success' : 'text-bg-primary' %>"><%= e.event_type %></span></td><td><%= new Date(e.event_time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) %></td></tr><% }); %>
+        <% if (!attendance.events.length) { %><tr><td colspan="3" class="text-center text-muted py-3">No gate events yet.</td></tr><% } %>
+      </tbody></table></div>
+    </div></div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header card-title-accent d-flex justify-content-between"><span><i class="bi bi-bell me-1"></i> Latest Notifications</span><a href="/notifications" class="small">All &rarr;</a></div>
+      <div class="list-group list-group-flush"><% notifications.forEach(n => { %><div class="list-group-item py-2"><div class="fw-bold small"><%= n.title %></div><div class="small text-muted"><%= n.body %></div><div class="small text-muted"><%= new Date(n.created_at).toLocaleString('en-GB') %></div></div><% }); %>
+      <% if (!notifications.length) { %><div class="list-group-item text-center text-muted py-3">No notifications.</div><% } %></div>
+    </div></div>
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header card-title-accent d-flex justify-content-between"><span><i class="bi bi-megaphone me-1"></i> Announcements</span><a href="/announcements" class="small">All &rarr;</a></div>
+      <div class="list-group list-group-flush"><% announcements.slice(0, 6).forEach(a => { %><div class="list-group-item py-2"><div class="fw-bold small"><%= a.title %></div><div class="small text-muted"><%= String(a.body).slice(0, 140) %></div></div><% }); %>
+      <% if (!announcements.length) { %><div class="list-group-item text-center text-muted py-3">No announcements.</div><% } %></div>
+    </div></div>
+  </div>
+
+  <div class="row g-3 mt-1">
+    <div class="col-lg-6"><div class="card"><div class="card-header card-title-accent d-flex justify-content-between"><span><i class="bi bi-receipt me-1"></i> Fees &amp; Balances</span><a href="/fees" class="small">Details &rarr;</a></div>
+      <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Invoice</th><th>Fee</th><th>Due</th><th>Balance</th><th>Status</th></tr></thead><tbody>
+        <% invoices.forEach(i => { %><tr><td class="small"><%= i.invoice_no %></td><td><%= i.fee_name %></td><td class="small"><%= Number(i.amount_due).toLocaleString('en-RW') %></td><td class="fw-bold text-danger"><%= Number(i.balance).toLocaleString('en-RW') %></td><td><span class="badge-status badge-<%= i.status.toLowerCase() %>"><%= i.status %></span></td></tr><% }); %>
+        <% if (!invoices.length) { %><tr><td colspan="5" class="text-center text-muted py-3">No invoices yet.</td></tr><% } %>
+      </tbody></table></div>
+    </div></div>
+    <div class="col-lg-6"><div class="card"><div class="card-header card-title-accent d-flex justify-content-between"><span><i class="bi bi-filetype-pdf me-1"></i> Report Cards &amp; Results</span><a href="/results/my?student_id=<%= child.id %>" class="small">All results &rarr;</a></div>
+      <div class="list-group list-group-flush">
+        <% cards.forEach(c => { %><div class="list-group-item d-flex justify-content-between align-items-center py-2"><div><div class="fw-bold small"><%= c.year_name %> &middot; <%= c.term_name %></div><div class="small text-muted">Grade <%= c.grade %> &middot; Position #<%= c.class_position %>/<%= c.class_size %></div></div><a href="/reports/<%= c.id %>/pdf" class="btn btn-sm btn-gold"><i class="bi bi-filetype-pdf"></i></a></div><% }); %>
+        <% if (!cards.length) { %><div class="list-group-item text-center text-muted py-3">No report cards published yet.</div><% } %>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="d-flex gap-2 mt-4 flex-wrap">
+    <a href="/messages" class="btn btn-navy"><i class="bi bi-chat-left-text me-1"></i> Message School</a>
+    <a href="/transport" class="btn btn-outline-primary"><i class="bi bi-bus-front me-1"></i> Bus Tracking</a>
+    <a href="/notifications" class="btn btn-outline-secondary"><i class="bi bi-bell me-1"></i> Notification History</a>
+  </div>
+<% } %>
+<%- include('../partials/layout-end') %>

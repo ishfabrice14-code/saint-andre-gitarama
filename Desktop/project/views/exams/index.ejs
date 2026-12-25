@@ -1,0 +1,52 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1>Examinations &amp; Tests</h1><p>Create assessments, enter marks and publish results to parents automatically</p></div>
+  <button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#createExamModal"><i class="bi bi-plus-lg me-1"></i> Create Exam / Test</button>
+</div>
+
+<div class="card mb-3"><div class="card-body py-3">
+  <form method="GET" action="/exams" class="row g-2 align-items-end">
+    <div class="col-md-4"><label class="form-label">Academic Year</label><select name="year_id" class="form-select"><option value="">All Years</option><% lookups.years.forEach(y => { %><option value="<%= y.id %>" <%= String(filters.year_id) === String(y.id) ? 'selected' : '' %>><%= y.name %></option><% }); %></select></div>
+    <div class="col-md-4"><label class="form-label">Term</label><select name="term_id" class="form-select"><option value="">All Terms</option><% lookups.terms.forEach(t => { %><option value="<%= t.id %>" <%= String(filters.term_id) === String(t.id) ? 'selected' : '' %>><%= t.name %> (<%= t.year_name %>)</option><% }); %></select></div>
+    <div class="col-md-2"><button class="btn btn-navy w-100">Filter</button></div>
+    <div class="col-md-2"><a href="/exams" class="btn btn-outline-secondary w-100">Clear</a></div>
+  </form>
+</div></div>
+
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Assessment</th><th>Type</th><th>Term / Year</th><th>Dates</th><th>Max Marks</th><th>Marks Entered</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+    <% rows.forEach(e => { %>
+      <tr>
+        <td><a href="/exams/<%= e.id %>" class="fw-bold" style="color:var(--navy-900)"><%= e.name %></a></td>
+        <td><span class="badge <%= { Examination:'text-bg-primary', Assessment:'text-bg-info', Exercise:'text-bg-secondary', Test:'text-bg-warning' }[e.exam_type] || 'text-bg-light' %>"><%= e.exam_type %></span></td>
+        <td><%= e.term_name %> &middot; <%= e.year_name %></td>
+        <td><%= formatDate(e.start_date) %> – <%= formatDate(e.end_date) %></td>
+        <td><%= e.max_marks %></td>
+        <td><span class="badge text-bg-light"><%= e.marks_count %></span></td>
+        <td><span class="badge-status badge-<%= e.is_published ? 'active' : 'inactive' %>"><%= e.is_published ? 'Published' : 'Draft' %></span></td>
+        <td class="text-end"><a href="/exams/<%= e.id %>" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil-square"></i> Marks</a></td>
+      </tr>
+    <% }); %>
+    <% if (!rows.length) { %><tr><td colspan="8" class="text-center text-muted py-4">No examinations created yet.</td></tr><% } %>
+  </tbody>
+</table></div></div>
+
+<div class="modal fade" id="createExamModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <form method="POST" action="/exams">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="modal-header"><h5 class="modal-title">Create Examination / Test</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-12"><label class="form-label">Assessment Name *</label><input name="name" class="form-control" placeholder="e.g. Term 1 Mathematics Test or End of Term Examination" required></div>
+      <div class="col-6"><label class="form-label">Type *</label><select name="exam_type" class="form-select"><option>Examination</option><option>Assessment</option><option>Exercise</option><option>Test</option></select></div>
+      <div class="col-6"><label class="form-label">Maximum Marks *</label><input type="number" name="max_marks" class="form-control" value="100" min="1" required></div>
+      <div class="col-6"><label class="form-label">Academic Year *</label><select name="academic_year_id" class="form-select" required><% lookups.years.forEach(y => { %><option value="<%= y.id %>" <%= y.is_current ? 'selected' : '' %>><%= y.name %></option><% }); %></select></div>
+      <div class="col-6"><label class="form-label">Term *</label><select name="term_id" class="form-select" required><% lookups.terms.forEach(t => { %><option value="<%= t.id %>" <%= t.is_current ? 'selected' : '' %>><%= t.name %> (<%= t.year_name %>)</option><% }); %></select></div>
+      <div class="col-6"><label class="form-label">Start Date</label><input type="date" name="start_date" class="form-control"></div>
+      <div class="col-6"><label class="form-label">End Date</label><input type="date" name="end_date" class="form-control"></div>
+      <div class="col-12"><small class="text-muted">Marks remain private until you click <strong>Publish Results</strong>, which sends automatic notifications to all linked parents.</small></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-gold" type="submit">Create Assessment</button></div>
+  </form>
+</div></div></div>
+<%- include('../partials/layout-end') %>

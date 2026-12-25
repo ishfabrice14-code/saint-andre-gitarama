@@ -1,0 +1,131 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+<div class="main-area">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="topbar-toggle" id="sidebarToggle" type="button"><i class="bi bi-list"></i> Menu</button>
+      <h2 class="topbar-title"><%= student ? 'Edit Student' : 'Register Student' %></h2>
+    </div>
+    <div class="topbar-right d-flex align-items-center gap-3"><%- include('../partials/topbar-profile') %></div>
+  </header>
+  <main class="content">
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type === 'error' ? 'danger' : 'success' %> flash-alert" data-auto-dismiss>
+        <i class="bi bi-<%= flash.type === 'error' ? 'exclamation-triangle' : 'check-circle' %> me-2"></i><%= flash.message %>
+      </div>
+    <% } %>
+    <div class="page-heading">
+      <div>
+        <h1><%= student ? 'Edit Student Information' : 'New Student Registration' %></h1>
+        <p>Student ID: <strong><%= suggestedNo %></strong></p>
+      </div>
+      <a href="/students" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back to Students</a>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data" action="<%= student ? '/students/' + student.id + '/edit' : '/students/new' %>">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="row g-3">
+        <div class="col-lg-8">
+          <div class="card mb-3">
+            <div class="card-header card-title-accent"><i class="bi bi-person"></i> Personal Information</div>
+            <div class="card-body">
+              <div class="row g-3">
+                <div class="col-md-6"><label class="form-label">First Name *</label><input name="first_name" class="form-control" required value="<%= student?.first_name || '' %>"></div>
+                <div class="col-md-6"><label class="form-label">Last Name *</label><input name="last_name" class="form-control" required value="<%= student?.last_name || '' %>"></div>
+                <div class="col-md-4"><label class="form-label">Gender *</label>
+                  <select name="gender" class="form-select" required>
+                    <option value="">Select...</option>
+                    <option value="Male" <%= student?.gender === 'Male' ? 'selected' : '' %>>Male</option>
+                    <option value="Female" <%= student?.gender === 'Female' ? 'selected' : '' %>>Female</option>
+                  </select>
+                </div>
+                <div class="col-md-4"><label class="form-label">Date of Birth</label><input type="date" name="date_of_birth" class="form-control" value="<%= student?.date_of_birth ? new Date(student.date_of_birth).toISOString().slice(0,10) : '' %>"></div>
+                <div class="col-md-4"><label class="form-label">Place of Birth</label><input name="place_of_birth" class="form-control" value="<%= student?.place_of_birth || '' %>"></div>
+                <div class="col-md-6"><label class="form-label">Address</label><input name="address" class="form-control" value="<%= student?.address || '' %>"></div>
+                <div class="col-md-3"><label class="form-label">Student Phone</label><input name="phone" class="form-control" value="<%= student?.phone || '' %>"></div>
+                <div class="col-md-3"><label class="form-label">Student Email</label><input type="email" name="email" class="form-control" value="<%= student?.email || '' %>"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mb-3">
+            <div class="card-header card-title-accent"><i class="bi bi-people"></i> Guardian &amp; Enrollment</div>
+            <div class="card-body">
+              <div class="row g-3">
+                <div class="col-md-4"><label class="form-label">Guardian Name *</label><input name="guardian_name" class="form-control" required value="<%= student?.guardian_name || '' %>"></div>
+                <div class="col-md-4"><label class="form-label">Guardian Phone *</label><input name="guardian_phone" class="form-control" required value="<%= student?.guardian_phone || '' %>"></div>
+                <div class="col-md-4"><label class="form-label">Relationship</label><input name="guardian_relation" class="form-control" value="<%= student?.guardian_relation || 'Parent' %>"></div>
+                <div class="col-md-4"><label class="form-label">Linked Parent Account</label>
+                  <select name="parent_user_id" class="form-select">
+                    <option value="">None</option>
+                    <% lookups.parents.forEach(p => { %>
+                      <option value="<%= p.id %>" <%= String(student?.parent_user_id) === String(p.id) ? 'selected' : '' %>><%= p.full_name %> (<%= p.email %>)</option>
+                    <% }); %>
+                  </select>
+                </div>
+                <div class="col-md-4"><label class="form-label">Assign Class</label>
+                  <select name="current_class_id" class="form-select">
+                    <option value="">Unassigned</option>
+                    <% lookups.classes.forEach(cl => { %>
+                      <option value="<%= cl.id %>" <%= String(student?.current_class_id) === String(cl.id) ? 'selected' : '' %>><%= cl.name %> <%= cl.section %></option>
+                    <% }); %>
+                  </select>
+                </div>
+                <div class="col-md-4"><label class="form-label">Admission Date</label><input type="date" name="admission_date" class="form-control" value="<%= student?.admission_date ? new Date(student.admission_date).toISOString().slice(0,10) : new Date().toISOString().slice(0,10) %>"></div>
+                <% if (student) { %>
+                <div class="col-md-4"><label class="form-label">Status</label>
+                  <select name="status" class="form-select">
+                    <% ['Active','Inactive','Graduated','Transferred'].forEach(st => { %>
+                      <option value="<%= st %>" <%= student.status === st ? 'selected' : '' %>><%= st %></option>
+                    <% }); %>
+                  </select>
+                </div>
+                <% } %>
+              </div>
+            </div>
+          </div>
+
+          <% if (!student) { %>
+          <div class="card mb-3">
+            <div class="card-header card-title-accent"><i class="bi bi-shield-lock"></i> Student Portal Account (Optional)</div>
+            <div class="card-body">
+              <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="createAccount" name="create_account" value="1"
+                       onchange="document.getElementById('accountFields').style.display=this.checked?'block':'none'">
+                <label class="form-check-label" for="createAccount">Create a student login account to view marks &amp; attendance</label>
+              </div>
+              <div id="accountFields" style="display:none" class="row g-3">
+                <div class="col-md-4"><label class="form-label">Username</label><input name="account_username" class="form-control" autocomplete="off"></div>
+                <div class="col-md-4"><label class="form-label">Email</label><input type="email" name="account_email" class="form-control"></div>
+                <div class="col-md-4"><label class="form-label">Password (min 6 chars)</label><input type="password" name="account_password" class="form-control" autocomplete="new-password"></div>
+              </div>
+            </div>
+          </div>
+          <% } %>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="card">
+            <div class="card-header card-title-accent"><i class="bi bi-camera"></i> Student Photo</div>
+            <div class="card-body text-center">
+              <img id="photoPreview" src="<%= student?.photo ? '/uploads/' + student.photo : '/images/student-placeholder.svg' %>"
+                   alt="Photo preview" class="rounded mb-3 border" style="width:150px;height:150px;object-fit:cover">
+              <input type="file" name="photo" id="photoInput" class="form-control" accept=".jpg,.jpeg,.png,.webp">
+              <small class="text-muted d-block mt-2">JPG, PNG or WEBP &middot; max 2 MB</small>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-gold w-100 mt-3 py-2">
+            <i class="bi bi-check-circle me-1"></i> <%= student ? 'Save Changes' : 'Register Student' %>
+          </button>
+        </div>
+      </div>
+    </form>
+  </main>
+</div>
+<script>
+document.getElementById('photoInput')?.addEventListener('change', function () {
+  const file = this.files[0];
+  if (file) document.getElementById('photoPreview').src = URL.createObjectURL(file);
+});
+</script>
+<%- include('../partials/footer') %>

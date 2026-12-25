@@ -1,0 +1,52 @@
+const express = require('express');
+const router = express.Router();
+const authRoutes = require('./auth');
+const dashboardRoutes = require('./dashboard');
+const studentRoutes = require('./students');
+const teacherRoutes = require('./teachers');
+const classRoutes = require('./classes');
+const attendanceRoutes = require('./attendance');
+const examRoutes = require('./exams');
+const marksRoutes = require('./marks');
+const resultRoutes = require('./results');
+const reportRoutes = require('./reports');
+const feeRoutes = require('./fees');
+const notificationRoutes = require('./notifications');
+const communicationRoutes = require('./communication');
+const transportRoutes = require('./transport');
+const parentRoutes = require('./parent');
+const parentsRoutes = require('./parents');
+const adminRoutes = require('./admin');
+const schoolRoutes = require('./school');
+const registrationRoutes = require('./registrations');
+const profileRoutes = require('./profile');
+const apiRoutes = require('./api');
+
+router.use('/', authRoutes);
+router.use('/dashboard', dashboardRoutes);
+router.use('/school', schoolRoutes);
+router.use('/registrations', registrationRoutes);
+router.use('/profile', profileRoutes);
+router.use('/parent', parentRoutes);
+router.use('/parents', parentsRoutes);
+router.use('/students', studentRoutes);
+router.use('/teachers', teacherRoutes);
+router.use('/classes', classRoutes);
+router.use('/attendance', attendanceRoutes);
+router.use('/exams', examRoutes);
+router.use('/marks', marksRoutes);
+router.use('/results', resultRoutes);
+router.use('/reports', reportRoutes);
+router.use('/fees', feeRoutes);
+router.use('/notifications', notificationRoutes);
+router.use('/', communicationRoutes);
+router.use('/transport', transportRoutes);
+router.use('/', adminRoutes);
+router.use('/api', apiRoutes);
+
+router.get('/', (req, res) => {
+  if (req.session?.user) return res.redirect('/dashboard');
+  return res.redirect('/login');
+});
+
+module.exports = router;

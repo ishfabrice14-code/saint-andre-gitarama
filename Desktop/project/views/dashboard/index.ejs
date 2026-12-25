@@ -1,0 +1,76 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<div class="main-area">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="topbar-toggle" id="sidebarToggle" type="button"><i class="bi bi-list"></i> Menu</button>
+      <div>
+        <h2 class="topbar-title">Dashboard</h2>
+        <div class="topbar-meta">Welcome, <%= currentUser.full_name %> &middot; <%= roleLabels[currentUser.role] %></div>
+      </div>
+    </div>
+    <div class="topbar-right d-flex align-items-center gap-3">
+      <% if (currentYear) { %>
+        <span class="period-badge"><i class="bi bi-calendar3 me-1"></i><%= currentYear.name %><% if (currentTerm) { %> &middot; <%= currentTerm.name %><% } %></span>
+      <% } %>
+      <a href="/notifications" class="dash-bell" title="Notifications">
+        <i class="bi bi-bell"></i>
+        <% if (unreadNotifications > 0) { %><span class="dash-bell-count"><%= unreadNotifications %></span><% } %>
+      </a>
+      <%- include('../partials/topbar-profile') %>
+    </div>
+  </header>
+
+  <main class="content">
+    <% if (flash) { %>
+      <div class="alert alert-<%= flash.type === 'error' ? 'danger' : 'success' %> flash-alert" data-auto-dismiss>
+        <i class="bi bi-<%= flash.type === 'error' ? 'exclamation-triangle' : 'check-circle' %> me-2"></i><%= flash.message %>
+      </div>
+    <% } %>
+
+    <section class="dash-hero mb-4">
+      <div class="dash-hero-inner">
+        <div class="dash-hero-eyebrow"><i class="bi bi-stars me-1"></i> <%= school.name %> &middot; <%= roleLabels[currentUser.role] %></div>
+        <h1><%= heading %></h1>
+        <p><%= subtitle %></p>
+      </div>
+      <div class="dash-hero-side">
+        <div class="dash-date"><i class="bi bi-calendar-event me-2"></i><%= formatDate(new Date().toISOString().slice(0, 10)) %></div>
+        <div class="dash-hero-user">
+          <span class="dash-avatar"><%= (currentUser.full_name || 'U').split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase() %></span>
+          <span><strong><%= currentUser.full_name %></strong><small>@<%= currentUser.username %></small></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="dash-school-strip mb-4">
+      <div class="dash-school-brand">
+        <img src="<%= schoolLogoSrc %>" alt="<%= school.name %> Crest" class="dash-school-crest">
+        <div>
+          <strong><%= school.name %></strong>
+          <% if (school.motto) { %><span><i class="bi bi-quote me-1"></i><%= school.motto %></span><% } %>
+        </div>
+      </div>
+      <div class="dash-school-details">
+        <% if (school.location) { %><span><i class="bi bi-geo-alt me-1"></i><%= school.location %></span><% } %>
+        <% if (school.phone) { %><span><i class="bi bi-telephone me-1"></i><%= school.phone %></span><% } %>
+        <% if (school.email) { %><span><i class="bi bi-envelope me-1"></i><%= school.email %></span><% } %>
+        <a href="/school" class="dash-link"><i class="bi bi-info-circle me-1"></i>School Info</a>
+      </div>
+    </div>
+
+    <%- include('_map') %>
+
+    <%- include('_notifications') %>
+
+    <% if (view === 'admin') { %><%- include('_admin') %>
+    <% } else if (view === 'teacher') { %><%- include('_teacher') %>
+    <% } else if (view === 'accountant') { %><%- include('_accountant') %>
+    <% } else if (view === 'transport') { %><%- include('_transport') %>
+    <% } else if (view === 'student') { %><%- include('_student') %>
+    <% } else { %><%- include('_parent') %><% } %>
+  </main>
+</div>
+
+<%- include('../partials/footer') %>

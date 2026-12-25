@@ -1,0 +1,95 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1><%= exam.name %></h1><p><%= exam.exam_type %> &middot; <%= exam.term_name %> <%= exam.year_name %> &middot; Max <%= exam.max_marks %> marks per subject</p></div>
+  <div class="d-flex gap-2">
+    <a href="/exams" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> All Exams</a>
+    <form method="POST" action="/exams/<%= exam.id %>/publish" onsubmit="return confirm('Publish all marks and send automatic notifications to parents?')">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-gold" <%= exam.is_published ? 'disabled' : '' %>><i class="bi bi-send me-1"></i> <%= exam.is_published ? 'Published' : 'Publish Results' %></button>
+    </form>
+  </div>
+</div>
+
+<div class="card mb-3"><div class="card-body py-3 d-flex flex-wrap align-items-end gap-2">
+  <form method="GET" action="/exams/<%= exam.id %>" class="d-flex align-items-end gap-2 flex-grow-1">
+    <div><label class="form-label">Select Class for Mark Entry</label>
+      <select name="class_id" class="form-select" onchange="this.form.submit()" required>
+        <option value="">-- Choose class --</option>
+        <% lookups.classes.forEach(c => { %><option value="<%= c.id %>" <%= String(classId) === String(c.id) ? 'selected' : '' %>><%= c.name %> <%= c.section %></option><% }); %>
+      </select>
+    </div>
+    <button class="btn btn-navy" type="submit">Open Register</button>
+  </form>
+  <% if (exam.is_published) { %>
+    <span class="badge-status badge-active"><i class="bi bi-check2-circle me-1"></i> Results published &amp; parents notified</span>
+  <% } %>
+</div></div>
+
+<% if (classId && results) { %>
+  <div class="card mb-3">
+    <div class="card-header card-title-accent"><i class="bi bi-table me-1"></i> Enter Marks &mdash; <%= results.results.length %> Students &times; <%= lookups.subjects.length %> Subjects</div>
+    <form method="POST" action="/exams/<%= exam.id %>/marks" id="marksForm">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="class_id" value="<%= classId %>">
+      <input type="hidden" name="entries" id="entriesInput">
+      <div class="table-responsive"><table class="table table-sm table-bordered mb-0">
+        <thead><tr><th style="min-width:200px">Student</th><% lookups.subjects.forEach(s => { %><th class="text-center" style="min-width:90px"><%= s.name %><br><small class="text-muted">/<%= exam.max_marks %></small></th><% }); %></tr></thead>
+        <tbody>
+          <% results.results.forEach(r => { %>
+            <tr>
+              <td><strong><%= r.first_name %> <%= r.last_name %></strong><br><small class="text-muted"><%= r.student_no %></small></td>
+              <% lookups.subjects.forEach(s => {
+                   const m = r.marks.find(x => Number(x.subject_id) === Number(s.id));
+               %>
+                <td><input type="number" min="0" max="<%= exam.max_marks %>" step="0.5" class="form-control form-control-sm text-center mark-input"
+                  data-student="<%= r.id %>" data-subject="<%= s.id %>" value="<%= m ? m.score : '' %>" placeholder="—"></td>
+              <% }); %>
+            </tr>
+          <% }); %>
+          <% if (!results.results.length) { %><tr><td colspan="<%= lookups.subjects.length + 1 %>" class="text-center text-muted py-3">No active students in this class.</td></tr><% } %>
+        </tbody>
+      </table></div>
+      <div class="card-body text-end d-flex justify-content-between align-items-center">
+        <small class="text-muted">Grades: A&ge;90% &middot; B&ge;80% &middot; C&ge;70% &middot; D&ge;60% &middot; E&ge;50% &middot; F&lt;50%</small>
+        <div class="form-check me-auto ms-3">
+          <input class="form-check-input" type="checkbox" name="notify_parents" value="1" id="notifyParentsExams" checked>
+          <label class="form-check-label small" for="notifyParentsExams">Notify parents of changed marks</label>
+        </div>
+        <button class="btn btn-navy" type="submit"><i class="bi bi-save me-1"></i> Save Marks</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header card-title-accent"><i class="bi bi-trophy me-1"></i> Class Performance &amp; Positions</div>
+    <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+      <thead><tr><th>Position</th><th>Student</th><th>Subjects</th><th>Total</th><th>Maximum</th><th>Average</th><th>Percentage</th><th>Grade</th></tr></thead>
+      <tbody>
+        <% results.results.forEach(r => { %>
+          <tr>
+            <td><strong>#<%= r.position %></strong></td>
+            <td><%= r.first_name %> <%= r.last_name %></td>
+            <td><%= r.marks.length %> / <%= lookups.subjects.length %></td>
+            <td><%= r.total.toFixed(1) %></td>
+            <td><%= r.max.toFixed(1) %></td>
+            <td><%= r.marks.length ? r.average.toFixed(1) : '—' %></td>
+            <td><%= r.max ? r.percentage.toFixed(1) + '%' : '—' %></td>
+            <td><span class="badge <%= ['A','B'].includes(r.grade) ? 'text-bg-success' : ['C','D','E'].includes(r.grade) ? 'text-bg-warning' : 'text-bg-danger' %>"><%= r.grade %></span></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table></div>
+  </div>
+<% } else { %>
+  <div class="card"><div class="card-body text-center text-muted py-5">Select a class above to enter marks and view class positions.</div></div>
+<% } %>
+
+<script>
+document.getElementById('marksForm')?.addEventListener('submit', () => {
+  const entries = [...document.querySelectorAll('.mark-input')]
+    .filter((el) => el.value !== '')
+    .map((el) => ({ student_id: el.dataset.student, subject_id: el.dataset.subject, score: el.value }));
+  document.getElementById('entriesInput').value = JSON.stringify(entries);
+});
+</script>
+<%- include('../partials/layout-end') %>

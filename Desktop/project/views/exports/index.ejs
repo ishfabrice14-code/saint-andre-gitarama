@@ -1,0 +1,50 @@
+<%- include('../partials/layout-start') %>
+<div class="page-heading">
+  <div><h1>Data Exports</h1><p>Download school records as Excel spreadsheets or printable PDF documents</p></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6 col-lg-4"><div class="card h-100"><div class="card-body">
+    <div class="d-flex align-items-center gap-2 mb-2"><div class="stat-icon navy"><i class="bi bi-people"></i></div><h5 class="mb-0">Student Directory</h5></div>
+    <p class="small text-muted">All students with ID numbers, classes, guardians and status.</p>
+    <div class="d-flex gap-2">
+      <a href="/exports/students.xlsx" class="btn btn-sm btn-navy"><i class="bi bi-file-earmark-excel me-1"></i> Excel</a>
+      <a href="/exports/students.pdf" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-pdf me-1"></i> PDF</a>
+    </div>
+  </div></div></div>
+
+  <div class="col-md-6 col-lg-4"><div class="card h-100"><div class="card-body">
+    <div class="d-flex align-items-center gap-2 mb-2"><div class="stat-icon green"><i class="bi bi-calendar2-check"></i></div><h5 class="mb-0">Attendance Register</h5></div>
+    <form method="GET" action="/exports/attendance.xlsx" class="mb-2">
+      <label class="form-label small">Date</label>
+      <div class="input-group input-group-sm"><input type="date" name="date" value="<%= date %>" class="form-control"><button class="btn btn-navy" type="submit"><i class="bi bi-download"></i> Excel</button></div>
+    </form>
+    <div class="small text-muted">Includes students not yet marked for the selected day.</div>
+  </div></div></div>
+
+  <div class="col-md-6 col-lg-4"><div class="card h-100"><div class="card-body">
+    <div class="d-flex align-items-center gap-2 mb-2"><div class="stat-icon gold"><i class="bi bi-file-earmark-check"></i></div><h5 class="mb-0">Examination Results</h5></div>
+    <form method="GET" action="/exports/results.xlsx">
+      <div class="mb-2"><label class="form-label small">Examination</label>
+        <select name="exam_id" class="form-select form-select-sm"><option value="">Latest exam</option>
+          <% exams.forEach(e => { %><option value="<%= e.id %>"><%= e.name %> (<%= e.term_name || '' %>)</option><% }); %>
+        </select>
+      </div>
+      <div class="mb-2"><label class="form-label small">Class (optional)</label>
+        <select name="class_id" class="form-select form-select-sm"><option value="">All classes</option>
+          <% classes.forEach(c => { %><option value="<%= c.id %>"><%= c.name %> <%= c.section %> &middot; <%= c.year_name %></option><% }); %>
+        </select>
+      </div>
+      <button class="btn btn-sm btn-navy" type="submit"><i class="bi bi-download me-1"></i> Download Excel</button>
+    </form>
+  </div></div></div>
+
+  <% if (hasPermission('announcements.manage') || currentUser.role === 'super_admin' || currentUser.role === 'admin') { %>
+  <div class="col-md-6 col-lg-4"><div class="card h-100"><div class="card-body">
+    <div class="d-flex align-items-center gap-2 mb-2"><div class="stat-icon red"><i class="bi bi-bell"></i></div><h5 class="mb-0">Notification Log</h5></div>
+    <p class="small text-muted">Up to 1,000 recent notifications with delivery and read status.</p>
+    <a href="/exports/notifications.xlsx" class="btn btn-sm btn-navy"><i class="bi bi-file-earmark-excel me-1"></i> Excel</a>
+  </div></div></div>
+  <% } %>
+</div>
+<%- include('../partials/layout-end') %>
